@@ -1,4 +1,4 @@
-# Laravel 12 API and Filament admin, PHP 8.2 FPM. Built from the repository root:
+# Laravel 12 API and Filament admin, PHP 8.3 FPM. Built from the repository root:
 #   docker compose -f deploy/docker-compose.yml build
 # Target "app" serves three roles (app, queue, scheduler); the command differs.
 # Target "web" is nginx with a fresh copy of public/ from the same build, so the
@@ -9,7 +9,7 @@ WORKDIR /app
 COPY backend/composer.json backend/composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 
-FROM php:8.2-fpm-alpine AS app
+FROM php:8.3-fpm-alpine AS app
 
 RUN apk add --no-cache icu-dev libzip-dev oniguruma-dev $PHPIZE_DEPS \
  && docker-php-ext-install pdo_mysql intl zip opcache bcmath pcntl \

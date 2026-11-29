@@ -14,7 +14,7 @@ does what the report says it does.
 
 | Tool | Version | Check with |
 |---|---|---|
-| PHP | 8.2 or newer | `php -v` |
+| PHP | 8.3 or newer (openspout, used by the CSV import and export, needs 8.3) | `php -v` |
 | Composer | 2.x | `composer -V` |
 | MySQL | 8.x | `mysql --version` |
 | Node | 18 or newer (for the web app, not this one) | `node -v` |

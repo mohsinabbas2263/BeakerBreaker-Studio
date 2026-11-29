@@ -97,7 +97,7 @@ enforced on the server (`FR-09.1`, `SR-04`).
 
 ## Stack, and why
 
-Laravel 12 on PHP 8.2 for the API and the Filament administrator panel. MySQL 8 for data,
+Laravel 12 on PHP 8.3 for the API and the Filament administrator panel. MySQL 8 for data,
 Redis 7 for cache, queues and the leaderboard. Next.js 15 with React 18 for the web portal,
 delivered as a PWA. AWS S3 behind Cloudflare for assets.
 
@@ -152,7 +152,7 @@ Record any further ones here, with the reason. These three are already decided:
 3. **Flutter is built alongside the web portal; iOS is not published**, as above.
 4. **Laravel 12, not Laravel 11.** Laravel 11 no longer receives security fixes and
    Composer refuses to install it. Chapter 4 (Table 17) still says Laravel 11 (PHP 8.2)
-   and needs updating to Laravel 12 (PHP 8.2).
+   and needs updating to Laravel 12 (PHP 8.3; `openspout`, which the CSV import and export use, needs 8.3).
 5. **Classes 9 to 12, sold to schools and colleges, licensed by class and board**
    (decided by Rabail, 8 Nov 2026). `FR-03.1` and the report's scope say Class 9 and 10
    in secondary schools; the product now covers Classes 9 to 12 of the Punjab and Federal
