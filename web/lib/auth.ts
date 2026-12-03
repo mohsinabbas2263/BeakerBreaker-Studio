@@ -4,6 +4,41 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { api, type User, clearToken, saveToken } from "./api";
 
+/** A non-forced refresh is skipped when the last one is younger than this. */
+const REFRESH_FRESH_MS = 15_000;
+let refreshInFlight: Promise<void> | null = null;
+let lastRefreshAt = 0;
+
+/**
+ * Reloads the signed-in user from GET /me into the browser copy, and tells every useAuth.
+ *
+ * bb_user is written at sign in. Points, rank, streak and safety tier change on the
+ * server afterwards, so a page that read only the stored copy showed the values from
+ * sign in (0 XP, "Pass Safety Tier 1") after the student had earned XP and passed tiers.
+ * Every useAuth calls this once on mount, and anything that awards points or passes a
+ * tier calls it with force. Calls that overlap share one request.
+ */
+export function refreshStoredUser(options?: { force?: boolean }): Promise<void> {
+  if (typeof window === "undefined" || !localStorage.getItem("bb_token")) return Promise.resolve();
+  if (refreshInFlight) return refreshInFlight;
+  if (!options?.force && Date.now() - lastRefreshAt < REFRESH_FRESH_MS) return Promise.resolve();
+
+  refreshInFlight = (async () => {
+    try {
+      const me = await api.get<{ user: User }>("/me");
+      if (!localStorage.getItem("bb_token")) return;   // signed out while the request ran
+      localStorage.setItem("bb_user", JSON.stringify(me.user));
+      lastRefreshAt = Date.now();
+      window.dispatchEvent(new Event("bb-user"));
+    } catch {
+      // Offline or a server error: keep showing the stored copy. A 401 is handled in api.ts.
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 /** Merges changes into the signed-in user kept in the browser, and tells every useAuth. */
 export function updateStoredUser(changes: Partial<User>) {
   if (typeof window === "undefined") return;
@@ -29,7 +64,13 @@ export function useAuth() {
     };
     read();
     setLoading(false);
-    // updateStoredUser() fires this, so the sidebar avatar changes without a reload.
+    // Show the stored copy at once, then bring it up to date from the server. Not on
+    // the sign-in pages: an expired token there would only bounce back to /login.
+    if (!/^\/(login|forgot-password|reset-password)/.test(window.location.pathname)) {
+      refreshStoredUser();
+    }
+    // updateStoredUser() and refreshStoredUser() fire this, so the sidebar and every
+    // page change without a reload.
     window.addEventListener("bb-user", read);
     return () => window.removeEventListener("bb-user", read);
   }, []);
@@ -43,6 +84,7 @@ export function useAuth() {
 
   const login = useCallback((token: string, u: User) => {
     saveToken(token, u);
+    lastRefreshAt = Date.now();   // the sign-in response is already current
     setUser(u);
   }, []);
 

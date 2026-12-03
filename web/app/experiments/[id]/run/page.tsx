@@ -1,14 +1,18 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
+import GuidanceAnswer from "@/components/game/GuidanceAnswer";
+import VoiceButton from "@/components/game/VoiceButton";
 import Confetti from "@/components/ui/Confetti";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
-import { useGameRunner } from "@/lib/useGameRunner";
+import { KEEP_GOING_LINE, useGameRunner } from "@/lib/useGameRunner";
+import { useExperimentId } from "@/lib/useExperimentId";
 
 /**
  * wf_S04, the game runner (docs/experiment-engine.md). The state and the moves are
@@ -21,8 +25,9 @@ import { useGameRunner } from "@/lib/useGameRunner";
  *          answers with the pre-authored line (NFR-06), as does every avatar line.
  */
 export default function ExperimentRunnerPage() {
-  // Next 15: a page's params arrive as a Promise; the hook reads them directly.
-  const { id } = useParams<{ id: string }>();
+  // null for a moment on Firebase Hosting, until the id is read from the address;
+  // useGameRunner waits for it.
+  const id = useExperimentId();
   const router = useRouter();
   const { user } = useAuth();
   const {
@@ -30,6 +35,21 @@ export default function ExperimentRunnerPage() {
     line, mood, moodKey, progress, reveal, lastMistake,
     answer, question, setQuestion, asking, act, ask,
   } = useGameRunner(id, "standard");
+
+  // A telling-off is said in the guide's bubble at the top. When the student has
+  // scrolled down to the items, the bubble is off screen, so the same line is
+  // repeated next to the items. Only while the bubble cannot be seen, so it is
+  // never shown twice on a tall screen.
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [bubbleVisible, setBubbleVisible] = useState(true);
+  const hasBubble = Boolean(detail && current && !finished);
+  useEffect(() => {
+    const el = bubbleRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setBubbleVisible(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasBubble]);
 
   if (error) {
     return (
@@ -95,9 +115,15 @@ export default function ExperimentRunnerPage() {
         <div className="flex items-start gap-3">
           <Image key={moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={64} height={64}
                  className={`rounded-full border-4 border-white shadow-card object-cover w-16 h-16 flex-shrink-0 mood-${mood}`} />
-          <div className={`relative flex-1 rounded-2xl rounded-tl-sm p-4 shadow-card ${worried ? "bg-coral" : mood === "oops" ? "bg-lemon" : "bg-white"}`}
+          <div ref={bubbleRef}
+               className={`relative flex-1 rounded-2xl rounded-tl-sm p-4 shadow-card ${worried ? "bg-coral" : mood === "oops" ? "bg-lemon" : "bg-white"}`}
                aria-live="polite">
-            <p className="font-nunito font-800 text-[15px] text-ink leading-relaxed">{line}</p>
+            <div className="flex items-start gap-2">
+              <p className="flex-1 font-nunito font-800 text-[15px] text-ink leading-relaxed">{line}</p>
+              {detail.features?.voice && line && line !== KEEP_GOING_LINE && (
+                <VoiceButton stepId={current.id} text={line} />
+              )}
+            </div>
           </div>
         </div>
 
@@ -112,6 +138,13 @@ export default function ExperimentRunnerPage() {
           </div>
           <GameStep key={current.id} step={current} progress={progress} reveal={reveal}
                     lastMistake={lastMistake} busy={busy} onAct={act} />
+          {/* The bubble above already announces this line to screen readers. */}
+          {(mood === "oops" || worried) && line && !bubbleVisible && (
+            <div className={`rounded-2xl px-4 py-3 flex items-start gap-2 ${worried ? "bg-coral" : "bg-lemon"}`}>
+              <span aria-hidden>{worried ? "⚠️" : "💡"}</span>
+              <p className="font-nunito font-800 text-sm text-ink leading-relaxed">{line}</p>
+            </div>
+          )}
         </div>
 
         {/* Ask AI (FR-03.7) */}
@@ -128,14 +161,7 @@ export default function ExperimentRunnerPage() {
             <button type="submit" disabled={asking || !question.trim()}
                     className="px-3 py-2 rounded-xl bg-blue-d text-white text-sm font-800 disabled:opacity-50">{asking ? "…" : "Ask"}</button>
           </form>
-          {answer && (
-            <div className="mt-3 bg-sky rounded-2xl p-3">
-              <span className={`text-[10px] font-900 px-2 py-0.5 rounded-full ${answer.source === "ai" ? "bg-white text-blue-d" : "bg-lemon text-orange-d"}`}>
-                {answer.source === "ai" ? "AI" : "Lab notes"}
-              </span>
-              <p className="text-sm text-ink font-700 mt-1.5 leading-relaxed">{answer.text}</p>
-            </div>
-          )}
+          {answer && <GuidanceAnswer answer={answer} className="mt-3" />}
         </details>
 
         {exp.chemical_equation && (

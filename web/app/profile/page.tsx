@@ -154,7 +154,7 @@ export default function ProfilePage() {
             { label: "Total XP",           value: data.total_points.toLocaleString(), icon: "⭐" },
             { label: "Rank Level",          value: `Level ${data.rank_level}`,          icon: "🏅" },
             { label: "Experiments Done",    value: data.experiments_completed,          icon: "🔬" },
-            { label: "Streak",              value: `${data.streak_days} days`,          icon: "🔥" },
+            { label: "Streak",              value: `${data.streak_days} ${data.streak_days === 1 ? "day" : "days"}`, icon: "🔥" },
             { label: "Safety Tier Passed",  value: `${data.safety_tier_passed} / 4`,   icon: "🛡️" },
           ].map(s => (
             <div key={s.label} className="bg-white rounded-card shadow-card p-4 text-center">

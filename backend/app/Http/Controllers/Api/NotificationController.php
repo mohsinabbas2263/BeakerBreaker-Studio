@@ -58,12 +58,13 @@ class NotificationController extends Controller
     // ── Push token registration ────────────────────────────────────────────────
 
     /**
-     * Store or refresh an FCM web push token for this device (FR-09.6).
+     * Store or refresh this device's FCM registration token (FR-09.6).
      *
-     * The token is used by the push dispatch job when background delivery
-     * is configured. Storing it here does not require a live FCM project —
-     * the delivery job checks config('services.fcm.key') before calling
-     * the FCM API and silently skips when the key is absent.
+     * The student app sends it after sign in. SendPushNotification uses it whenever a
+     * notification is created; storing it does not need a live FCM project, because
+     * FcmService checks FCM_PROJECT_ID and FCM_CREDENTIALS first and does nothing
+     * without them. A token that moves to another student (a shared phone) follows the
+     * student who signed in last.
      */
     public function registerPushToken(Request $request): JsonResponse
     {

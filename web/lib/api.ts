@@ -190,6 +190,8 @@ export interface SafetySubmitResponse {
   next_tier_available: boolean;
   certificate: Certificate | null;
   badges_awarded?: Badge[];
+  /** A failed attempt: the questions answered wrongly or not at all. Never the right option. */
+  wrong_question_ids?: number[];
 }
 
 export interface Certificate {
@@ -303,6 +305,8 @@ export interface ExperimentDetailResponse {
   access: { allowed: boolean; code: string | null; reason: string | null };
   steps: Step[];
   resume: ResumeInfo | null;
+  /** What this server has switched on; the voice needs an ElevenLabs key. */
+  features?: { voice: boolean };
 }
 
 export interface SessionData {

@@ -15,7 +15,7 @@ Chapters 1 to 4 are written and signed off. Development started in October 2026.
 
 | Part | State |
 |---|---|
-| `backend/` | **Running, 247 tests passing** on SQLite (21 Nov 2026; the 203 before M5 also passed on MySQL 8.4 on 11 Nov 2026). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
+| `backend/` | **Running, 247 tests passing** (SQLite, and all 247 on MySQL 8.4 on 21 Nov 2026). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
 | `Beaker Breakers Studio (2)/` | A working **UI prototype**: vanilla HTML, CSS and JavaScript, 9 student screens, all data hardcoded in `data.js`. No auth, no teacher or admin screens, no backend. It is the visual source of truth, not the application. |
 | `web/` | **Student portal (M2), teacher screens (M3), readiness reports (M4) and AR mode (M6) built** in Next.js 15. AR has been checked in a desktop browser only, not yet on phones. |
 | `mobile/` | **Flutter student app built.** Android: built and run on an emulator (11 Nov 2026), not yet on a phone. iOS: same code; builds unsigned on Codemagic (`codemagic.yaml`, passed 13 Nov 2026); not yet installed on an iPhone; not published. See `mobile/README.md`. |
@@ -34,7 +34,7 @@ Chapters 1 to 4 are written and signed off. Development started in October 2026.
 | `docs/experiment-engine.md` | Game-style experiment steps: step kinds, config, schema, API, readiness formulas. **Agreed (PR #3) and built.** Content is in `backend/database/seeders/game/`. |
 | `docs/build-order.md` | The milestones in dependency order. |
 | `backend/README.md` | How to get the backend running, and what is deliberately missing. |
-| `docs/deploy.md` | The production runbook (VPS with Docker Compose, Vercel), and which checks have been run. |
+| `docs/deploy.md` | The production runbook (VPS with Docker Compose, web portal on Firebase Hosting as a static export), and which checks have been run. |
 
 Diagrams are in `FYP/` and `Documentation/UML Diagrams/`. Screen layouts are in
 `FYP/Wire framing & error Handling/` as `wf_S01` to `wf_S18`, and the prototype in

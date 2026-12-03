@@ -93,6 +93,27 @@ class SafetyCertificationService
         ]);
     }
 
+    /**
+     * The questions of an attempt that were answered wrongly, or not at all, in the
+     * order they were drawn. Only the ids leave the server: the right option and the
+     * explanation stay here, because the bank is drawn from again on the next
+     * attempt (FR-02.4) and the explanations name the right answer (FR-02.5).
+     */
+    public function wrongQuestionIds(SafetyAttempt $attempt): array
+    {
+        $questionIds = $attempt->question_ids ?? [];
+        $answers = $attempt->submitted_answers ?? [];
+
+        $key = SafetyTierQuestion::query()
+            ->whereIn('id', $questionIds)
+            ->pluck('correct_option', 'id');
+
+        return array_values(array_filter(
+            $questionIds,
+            fn ($id) => (int) ($answers[$id] ?? -1) !== (int) ($key[$id] ?? -2)
+        ));
+    }
+
     /** The best score a student has recorded in each tier. */
     public function bestScores(User $user): array
     {

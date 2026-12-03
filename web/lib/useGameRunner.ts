@@ -28,6 +28,27 @@ import {
 export type Progress = StepActionResponse["progress"];
 export type PresentationMode = "standard" | "ar";
 
+/** Said by the page itself, not by the step, so it has no recorded voice. */
+export const KEEP_GOING_LINE = "Good! Keep going. 👍";
+
+/**
+ * One GET /experiments/{id} at a time. In development React runs every effect twice
+ * (StrictMode), and both runs fetched the experiment; the second now waits for the
+ * first. Each opening of the runner still loads fresh data, because the resume point
+ * (NFR-05) must never come from an old copy.
+ */
+const loadingDetail = new Map<string, Promise<ExperimentDetailResponse>>();
+
+function loadDetail(id: string): Promise<ExperimentDetailResponse> {
+  let pending = loadingDetail.get(id);
+  if (!pending) {
+    pending = api.get<ExperimentDetailResponse>(`/experiments/${id}`)
+      .finally(() => loadingDetail.delete(id));
+    loadingDetail.set(id, pending);
+  }
+  return pending;
+}
+
 export function useGameRunner(id: string | null, mode: PresentationMode, enabled = true) {
   const router = useRouter();
   const toast = useToast();
@@ -59,7 +80,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
     let cancelled = false;
     (async () => {
       try {
-        const d = await api.get<ExperimentDetailResponse>(`/experiments/${id}`);
+        const d = await loadDetail(id);
         if (cancelled) return;
         if (!d.access.allowed) {
           router.replace(`/experiments/${id}`);
@@ -102,7 +123,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
       const res = await api.post<StepActionResponse>(`/sessions/${sessionId}/steps/${current.id}/actions`, { action, hinted });
       // A right move part-way through a step has no line of its own; never leave an
       // earlier telling-off on screen after the student has put it right.
-      setLine(res.message ?? (res.outcome === "partial" ? "Good! Keep going. 👍" : line));
+      setLine(res.message ?? (res.outcome === "partial" ? KEEP_GOING_LINE : line));
       setMood(res.mood);
       setMoodKey(k => k + 1);
       setReveal(res.reveal);

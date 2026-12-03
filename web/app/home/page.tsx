@@ -19,7 +19,11 @@ export default function HomePage() {
 
   const nextTier      = safety?.tiers.find(t => !t.passed && t.available);
   const recentExps    = exps?.experiments.filter(e => !e.locked).slice(0, 3) ?? [];
-  const tiersPassed   = user?.safety_tier_passed ?? 0;
+  // FR-02.3: the live tier list decides the safety banners. The stored user is only a
+  // fallback, and no banner shows until the server has answered, so a student who has
+  // passed Tier 1 never sees "Pass Safety Tier 1" flash up.
+  const tiersPassed   = safety?.highest_passed ?? user?.safety_tier_passed ?? 0;
+  const safetyKnown   = safety !== undefined;
   const safetyDone    = tiersPassed >= 4;
 
   return (
@@ -32,7 +36,9 @@ export default function HomePage() {
             <h1 className="font-fredoka font-600 text-2xl text-ink">
               Assalam o Alaikum, {user?.display_name?.split(" ")[0]}!
             </h1>
-            <p className="text-sub font-700 text-sm">{user?.rank_name} · {user?.total_points.toLocaleString()} XP</p>
+            <p className="text-sub font-700 text-sm">
+              {user ? `${user.rank_name} · ${user.total_points.toLocaleString()} XP` : "…"}
+            </p>
           </div>
         </div>
 
@@ -49,7 +55,7 @@ export default function HomePage() {
         )}
 
         {/* Safety banner if tier 1 not passed */}
-        {tiersPassed === 0 && (
+        {safetyKnown && tiersPassed === 0 && (
           <Link href="/safety"
                 className="block rounded-2xl p-4 mb-5 hover:scale-[1.01] transition-transform"
                 style={{ background: "linear-gradient(135deg,#FFD6C8,#FF8A50)" }}>
@@ -65,7 +71,7 @@ export default function HomePage() {
         )}
 
         {/* Next safety tier */}
-        {!safetyDone && nextTier && tiersPassed > 0 && (
+        {safetyKnown && !safetyDone && nextTier && tiersPassed > 0 && (
           <Link href="/safety"
                 className="block rounded-2xl p-4 mb-5 hover:scale-[1.01] transition-transform"
                 style={{ background: "linear-gradient(135deg,#C8F7E4,#4CAF82)" }}>
@@ -89,7 +95,8 @@ export default function HomePage() {
                            hover:scale-[1.03] transition-transform">
             <span className="text-3xl">🔬</span>
             <p className="font-fredoka font-600 text-base text-ink">Experiments</p>
-            <p className="text-xs text-sub font-700">{exps?.experiments.length ?? 0} available</p>
+            {/* "…" until the server answers, so a slow load never reads as "0 available". */}
+            <p className="text-xs text-sub font-700">{exps ? `${exps.experiments.length} available` : "…"}</p>
           </Link>
           <Link href="/leaderboard"
                 className="rounded-card bg-white shadow-card p-4 flex flex-col gap-2

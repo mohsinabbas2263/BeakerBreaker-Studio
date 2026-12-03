@@ -2,17 +2,19 @@
 
 import { Suspense, useMemo, useState } from "react";
 import Image from "next/image";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import TeacherShell from "@/components/layout/TeacherShell";
 import ClassPicker, { NoClasses, useTeacherClass } from "@/components/teacher/ClassPicker";
 import { avatarSrc } from "@/lib/avatars";
 import { fetcher } from "@/lib/fetcher";
+import { useClassLive } from "@/lib/live";
 import type { ClassMonitorResponse, ClassStudent, ReadinessClassification } from "@/lib/api";
 
 /**
  * wf_S11, FR-09.2: per student, points, experiments completed, safety certification
- * and last activity. FR-09.3 asks for updates within 5 seconds; until the live
- * channel (Pusher) is added, the table refreshes itself every 5 seconds.
+ * and last activity. FR-09.3 asks for updates within 5 seconds: the class's live
+ * channel (Pusher, useClassLive) says when a row changed, and the table fetches it at
+ * once. Without the channel the table refreshes itself every 5 seconds, as before.
  */
 type Filter = "all" | "at_risk" | "uncertified";
 
@@ -45,8 +47,13 @@ function atRisk(s: ClassStudent): boolean {
 
 function Monitor() {
   const { classes, selected, select, isLoading: loadingClasses } = useTeacherClass();
+  const key = selected ? `/teacher/classes/${selected.id}/students` : null;
+  const { mutate } = useSWRConfig();
+  // FR-09.3: a change pushed on the live channel refetches the table at once. While
+  // the channel is up, the slow refresh is only a safety net.
+  const live = useClassLive(selected?.id ?? null, () => { if (key) mutate(key); });
   const { data, error } = useSWR<ClassMonitorResponse>(
-    selected ? `/teacher/classes/${selected.id}/students` : null, fetcher, { refreshInterval: 5000 },
+    key, fetcher, { refreshInterval: live ? 30_000 : 5000 },
   );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -141,7 +148,11 @@ function Monitor() {
           </p>
         )}
       </div>
-      <p className="text-[11px] text-muted font-700">Updates every 5 seconds.</p>
+      <p className="text-[11px] text-muted font-700 flex items-center gap-1.5">
+        {live
+          ? <><span className="w-2 h-2 rounded-full bg-green inline-block" aria-hidden /> Live: changes appear as they happen.</>
+          : "Updates every 5 seconds."}
+      </p>
     </>
   );
 }

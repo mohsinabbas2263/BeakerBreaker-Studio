@@ -13,6 +13,7 @@ use App\Services\RewardService;
 use App\Support\Badges;
 use App\Services\StepJudge;
 use App\Services\TaskProgressService;
+use App\Services\VoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -140,6 +141,9 @@ class ExperimentController extends Controller
                 // NFR-05: progress inside the current step, so a refresh resumes mid-step.
                 'step_state' => $this->publicStepState($session),
             ] : null,
+            // Whether the avatar can speak its lines (VoiceService); the page shows the
+            // speaker button only when it can.
+            'features' => ['voice' => app(VoiceService::class)->configured()],
         ]);
     }
 

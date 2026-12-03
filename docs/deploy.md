@@ -2,10 +2,11 @@
 
 The runbook for M9 (`docs/build-order.md`) and Sprint 4 (`docs/sprint-plan.md`). The API,
 admin panel, database, cache and backups run on one Linux VPS with Docker Compose; the web
-portal runs on Vercel.
+portal runs on Firebase Hosting as a static export (decided by Rabail, 2 Dec 2026: the
+no-cost Spark plan, no card).
 
 ```
-Students' browsers ──HTTPS──► Vercel (web/, Next.js)
+Students' browsers ──HTTPS──► Firebase Hosting (web/out/, Next.js static export)
         │
         └──HTTPS, TLS 1.3──► VPS: Caddy ─► nginx ─► Laravel (PHP-FPM) ─► MySQL 8.4 (encrypted)
                                                       ├─ queue worker      Redis 7
@@ -16,13 +17,14 @@ Students' browsers ──HTTPS──► Vercel (web/, Next.js)
 
 | Check | Status |
 |---|---|
-| The backend tests on **MySQL 8.4** (not only SQLite) | ✅ all 203 passed, 11 Nov 2026 (184 on 9 Nov) |
+| The backend tests on **MySQL 8.4** (not only SQLite) | ✅ all 247 passed, 21 Nov 2026, MySQL 8.4.9 (203 on 11 Nov, 184 on 9 Nov) |
 | `migrate:fresh --seed` on MySQL 8.4 | ✅ |
 | Encryption at rest (`SR-06`) with the settings in `deploy/mysql/` | ✅ every tablespace encrypted; the email is not readable in the raw file (`deploy/mysql/README.md`) |
 | Backup, then restore into a fresh database (`SR-10`) | ✅ counts match; the backup file holds no plain text; a wrong passphrase is refused |
 | Security headers, HSTS in production (`SR-02`) | ✅ `SecurityHeadersTest` |
-| Web portal production build with its security headers (`web/next.config.js`) | ✅ 11 Nov 2026, `next build` and `next start` locally: CSP without `unsafe-eval`, HSTS, frame-ancestors none; student pages (home, labs, run, safety, profile, AR simulation) and the teacher dashboard load with no CSP errors. Check again on Vercel |
-| Bulk import of 500 students within 60 s (`FR-10.2`) | ✅ 21 Nov 2026, 0.5 s on SQLite on the development machine (welcome emails are queued, not counted). Check again on MySQL on the server |
+| Web portal production build with its security headers (`web/next.config.js`) | ✅ 11 Nov 2026, `next build` and `next start` locally: CSP without `unsafe-eval`, HSTS, frame-ancestors none; student pages (home, labs, run, safety, profile, AR simulation) and the teacher dashboard load with no CSP errors. Check again on Firebase Hosting |
+| Web portal static export for Firebase Hosting (step 6) | ✅ 2 Dec 2026, `npm run build:firebase` and the Firebase Hosting emulator, against a stand-in API (not the real backend): every page built; `/experiments/<id>`, `/run` and `/quiz` served from the placeholder page and calling the API with the real id; security headers and caching headers sent; `next dev` and `next build` unchanged. Check again on the live site with the real API |
+| Bulk import of 500 students within 60 s (`FR-10.2`) | ✅ 21 Nov 2026, 0.5 s on SQLite and 1.0 s on MySQL 8.4, both on the development machine (welcome emails are queued, not counted). Check again on the server |
 | Report and certificate register export within 10 s (`FR-10.7`) | ✅ asserted in the tests on small data only. Measure with a real school's data |
 | The Docker images build and the stack starts | ❌ **not run**: Docker is not installed on the development machine. First thing to check on the server |
 | TLS 1.3 only (`SR-02`) | ❌ configured in `Caddyfile`, check on the server (step 7) |
@@ -35,9 +37,11 @@ Nothing in the "not" rows may be claimed in the report until it has been run (CL
 ## Before you start
 
 - A VPS: Ubuntu 24.04, 2 vCPU, 4 GB RAM, 40 GB disk is enough for one school.
-- A domain with two names: `api.<domain>` for the VPS and the web address for Vercel.
-- The secrets, which go only into `.env` files on the server and into Vercel's settings:
-  database passwords, `BACKUP_PASSPHRASE`, `APP_KEY`, `GEMINI_API_KEY`.
+- A domain with two names: `api.<domain>` for the VPS and the web address for Firebase
+  Hosting (or use Firebase's own `https://<project-id>.web.app` for the web portal).
+- The secrets, which go only into `.env` files on the server: database passwords,
+  `BACKUP_PASSPHRASE`, `APP_KEY`, `GEMINI_API_KEY`. The web portal holds no secret; its
+  build is public (`SR-06`, `SR-07`).
   **Write `BACKUP_PASSPHRASE` down somewhere off the server.** Without it no backup can be read.
 
 ## 1. Prepare the server
@@ -65,8 +69,8 @@ In `backend/.env`:
 |---|---|
 | `APP_ENV` / `APP_DEBUG` | `production` / `false` |
 | `APP_URL` | `https://api.<domain>` |
-| `FRONTEND_URL` | the Vercel address, e.g. `https://beakerbreakers.<domain>` (CORS and reset links) |
-| `SANCTUM_STATEFUL_DOMAINS` | the Vercel host name |
+| `FRONTEND_URL` | the web portal's address on Firebase Hosting, e.g. `https://<project-id>.web.app` or `https://beakerbreakers.<domain>` (CORS and reset links) |
+| `SANCTUM_STATEFUL_DOMAINS` | the web portal's host name |
 | `DB_HOST` / `DB_PORT` | `mysql` / `3306`; database, user and password the same as in `deploy/.env` |
 | `CACHE_STORE` / `QUEUE_CONNECTION` | `redis` / `redis` |
 | `REDIS_HOST` | `redis` |
@@ -126,11 +130,57 @@ docker compose -f deploy/docker-compose.yml exec mysql mysql -uroot -p -e \
 Expect `Component_status Active` and `not_encrypted 0`. If not, stop here: no student
 data goes in until this is right.
 
-## 6. The web portal on Vercel
+## 6. The web portal on Firebase Hosting
 
-Import the repository in Vercel, set the root directory to `web/`, and add one
-environment variable: `NEXT_PUBLIC_API_URL=https://api.<domain>/api`. Then add the web
-address as a domain in Vercel.
+The portal is built as a static export (plain HTML, CSS and JavaScript in `web/out/`) and
+served by Firebase Hosting on the no-cost Spark plan. Every page already ran in the browser
+against the API, so nothing is lost. Two things differ from `next start`:
+
+- The experiment pages (`/experiments/<id>`, `/run`, `/quiz`) are built once, for the
+  placeholder id `_`. `firebase.json` serves that page for every id, and the page reads the
+  real id from the address (`web/lib/useExperimentId.ts`). Opening an experiment page is
+  therefore a full page load.
+- Next.js sends no headers in a static export. The security headers (`SR-02`, `SR-03`) are
+  in `firebase.json`, which `npm run build:firebase` writes on every build from
+  `web/security-headers.js`. Change that file or `web/scripts/build-firebase.mjs`, never
+  `firebase.json` by hand.
+
+**Once.** In the [Firebase console](https://console.firebase.google.com), add a project
+(e.g. `beaker-breakers`) with the team's Google account; Google Analytics is not needed.
+Use the same project later for push notifications (FCM, `FR-09.6`). Then, in `web/`:
+
+```bash
+npm ci
+npm run build:firebase           # out/ and firebase.json; use --add needs firebase.json
+npx firebase-tools login         # opens the browser: sign in with the project's Google account
+npx firebase-tools use --add     # choose the project, alias "default"; writes .firebaserc (commit it)
+```
+
+**Every deploy.** Put the API address in `web/.env.production.local` (not committed):
+
+```bash
+NEXT_PUBLIC_API_URL=https://api.<domain>/api
+```
+
+```bash
+npm run deploy:firebase          # build, then firebase deploy --only hosting
+```
+
+The portal is then at `https://<project-id>.web.app`. Set that address (or the custom
+domain) as `FRONTEND_URL` in `backend/.env`, or the API refuses the portal (CORS) and reset
+links point to the wrong place. The build stops if the address is `http://` (a page served
+over HTTPS may not call it), and warns while it is still `localhost`: the portal then
+deploys but no one can sign in.
+
+- **Look before deploying:** `npx firebase-tools emulators:start --only hosting`, then
+  `http://127.0.0.1:5000`.
+- **Custom domain:** Firebase console → Hosting → Add custom domain, then the DNS records
+  it shows.
+- **Undo a deploy:** Firebase console → Hosting → release history → Roll back.
+- **Spark limits:** 10 GB of storage and 10 GB of transfer a month. The whole portal is
+  about 4 MB, and files under `/_next/static/` are cached by browsers for a year. If a
+  month's transfer runs out, Firebase switches the site off until the next month; watch
+  Hosting → Usage as schools join, and move to Blaze before that.
 
 ## 7. Check the live system
 
@@ -138,7 +188,9 @@ address as a domain in Vercel.
 - TLS 1.3 only (`SR-02`): `openssl s_client -connect api.<domain>:443 -tls1_2` must **fail**,
   and `-tls1_3` must connect. Or use the SSL Labs test.
 - `curl -sI https://api.<domain>/up` shows `Strict-Transport-Security`.
-- Log in on the Vercel address as each role; the admin panel is at `https://api.<domain>/admin`.
+- Log in on the web portal's address as each role; the admin panel is at `https://api.<domain>/admin`.
+- Open an experiment, its run and its quiz from the list, and reload each: the address keeps
+  the experiment's id and the page shows that experiment (step 6).
 - Play one experiment to the quiz with the Gemini key removed (`NFR-06`).
 
 ## 8. Backups (`SR-10`)

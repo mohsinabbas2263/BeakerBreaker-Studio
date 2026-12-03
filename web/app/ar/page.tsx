@@ -25,6 +25,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type * as THREE_NS from "three";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
+import GuidanceAnswer from "@/components/game/GuidanceAnswer";
+import VoiceButton from "@/components/game/VoiceButton";
 import Confetti from "@/components/ui/Confetti";
 import { useToast } from "@/components/ui/Toast";
 import { addLights, buildLab, buildReticle, type LabRig } from "@/components/ar/labRig";
@@ -32,7 +34,7 @@ import { api, type ExperimentsListResponse, type ExperimentSummary } from "@/lib
 import { arScene } from "@/lib/arScenes";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
-import { useGameRunner } from "@/lib/useGameRunner";
+import { KEEP_GOING_LINE, useGameRunner } from "@/lib/useGameRunner";
 
 type Phase = "selector" | "starting" | "scanning" | "live" | "simulation";
 type FallbackReason = "unsupported" | "permission_denied" | "no_surface";
@@ -484,7 +486,12 @@ function ArPageInner() {
                          className={`rounded-full border-[3px] border-white shadow-card object-cover w-12 h-12 flex-shrink-0 mood-${runner.mood}`} />
                   <div className={`flex-1 rounded-2xl rounded-tl-sm px-3 py-2.5 ${worried ? "bg-coral" : runner.mood === "oops" ? "bg-lemon" : "bg-sky"}`}
                        aria-live="polite">
-                    <p className="font-nunito font-800 text-sm text-ink leading-relaxed">{runner.line}</p>
+                    <div className="flex items-start gap-2">
+                      <p className="flex-1 font-nunito font-800 text-sm text-ink leading-relaxed">{runner.line}</p>
+                      {runner.detail?.features?.voice && runner.line && runner.line !== KEEP_GOING_LINE && (
+                        <VoiceButton stepId={current.id} text={runner.line} />
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -508,14 +515,7 @@ function ArPageInner() {
                         {runner.asking ? "…" : "Ask"}
                       </button>
                     </form>
-                    {runner.answer && (
-                      <div className="mt-2 bg-sky rounded-2xl p-3">
-                        <span className={`text-[10px] font-900 px-2 py-0.5 rounded-full ${runner.answer.source === "ai" ? "bg-white text-blue-d" : "bg-lemon text-orange-d"}`}>
-                          {runner.answer.source === "ai" ? "AI" : "Lab notes"}
-                        </span>
-                        <p className="text-sm text-ink font-700 mt-1.5 leading-relaxed">{runner.answer.text}</p>
-                      </div>
-                    )}
+                    {runner.answer && <GuidanceAnswer answer={runner.answer} className="mt-2" />}
                   </div>
                 )}
               </div>

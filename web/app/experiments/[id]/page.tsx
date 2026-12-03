@@ -1,11 +1,11 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import useSWR from "swr";
 import Link from "next/link";
 import Shell from "@/components/layout/Shell";
 import { type ExperimentDetailResponse } from "@/lib/api";
 import { fetcher } from "@/lib/fetcher";
+import { useExperimentId } from "@/lib/useExperimentId";
 
 const LOCK_MSGS: Record<string, string> = {
   safety_tier_1_required:  "Complete Safety Tier 1 (Basic Lab Rules) before you can open this experiment.",
@@ -17,11 +17,11 @@ const LOCK_MSGS: Record<string, string> = {
 };
 
 export default function ExperimentDetailPage() {
-  // Next 15: a page's params arrive as a Promise; the hook reads them directly.
-  const { id } = useParams<{ id: string }>();
-  const { data, isLoading } = useSWR<ExperimentDetailResponse>(`/experiments/${id}`, fetcher<ExperimentDetailResponse>);
+  // null for a moment on Firebase Hosting, until the id is read from the address.
+  const id = useExperimentId();
+  const { data, isLoading } = useSWR<ExperimentDetailResponse>(id ? `/experiments/${id}` : null, fetcher<ExperimentDetailResponse>);
 
-  if (isLoading) {
+  if (!id || isLoading) {
     return (
       <Shell>
         <div className="flex items-center justify-center min-h-[60vh] text-4xl animate-spin">⚗️</div>

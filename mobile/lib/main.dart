@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'auth.dart';
+import 'push.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
@@ -22,6 +23,7 @@ class BeakerBreakersApp extends StatelessWidget {
     return MaterialApp(
       title: 'Beaker Breakers Studio',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: Push.messenger,
       theme: buildTheme(),
       home: Consumer<Auth>(
         builder: (context, auth, _) {

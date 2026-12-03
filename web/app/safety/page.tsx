@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import Shell from "@/components/layout/Shell";
 import { api } from "@/lib/api";
+import { refreshStoredUser } from "@/lib/auth";
 import { fetcher } from "@/lib/fetcher";
 import { beakySay } from "@/components/ui/Beaky";
 import { useToast } from "@/components/ui/Toast";
@@ -51,6 +52,8 @@ export default function SafetyPage() {
       setPhase("result");
       announceBadges(res.badges_awarded, toast);
       mutate("/safety/tiers");
+      // FR-06.1: a pass adds XP and moves the tier on; Home and the sidebar read these.
+      refreshStoredUser({ force: true });
       if (res.passed) {
         beakySay(res.certificate ? "🎉 All 4 tiers passed! Certificate issued!" : `Tier ${tierNum} passed! 🛡️ Great job!`);
       } else {
@@ -189,6 +192,37 @@ export default function SafetyPage() {
           Your score: <span className="text-2xl font-900 text-ink">{result.score}%</span>
           <span className="text-xs ml-2">(pass mark: {result.pass_mark}%)</span>
         </p>
+
+        {/* Which questions to look at again: the student's own answer, never the right one,
+            because the next attempt draws from the same bank (FR-02.4). */}
+        {!result.passed && quiz && (result.wrong_question_ids?.length ?? 0) > 0 && (
+          <div className="bg-white rounded-card shadow-card p-4 mb-6 text-left">
+            <p className="font-fredoka font-600 text-base text-ink">Look at these again</p>
+            <p className="text-xs text-sub font-700 mt-0.5 mb-3">
+              {result.wrong_question_ids!.length} of {quiz.questions.length}{" "}
+              {result.wrong_question_ids!.length === 1 ? "answer was" : "answers were"} not right.
+              Think about the safety rule behind each one, then try again.
+            </p>
+            <ul className="flex flex-col gap-2">
+              {quiz.questions.map((q, qi) => {
+                if (!result.wrong_question_ids!.includes(q.id)) return null;
+                const pick = answers[q.id];
+                return (
+                  <li key={q.id} className="rounded-2xl bg-coral/50 px-4 py-3">
+                    <p className="font-nunito font-800 text-sm text-ink">
+                      <span className="text-orange-d font-900 mr-1">Q{qi + 1}.</span> {q.prompt}
+                    </p>
+                    <p className="text-xs font-700 text-sub mt-1">
+                      {pick === undefined
+                        ? "Not answered"
+                        : <>Your answer: <span className="line-through">{q.options[pick]}</span> <span aria-hidden>✗</span><span className="sr-only">(not right)</span></>}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         {result.points_awarded > 0 && (
           <div className="inline-flex items-center gap-2 bg-lemon px-5 py-2.5 rounded-full mb-6">

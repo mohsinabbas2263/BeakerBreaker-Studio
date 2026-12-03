@@ -86,6 +86,7 @@ Answers with:
 | `next_tier_available` | whether the next tier just opened |
 | `certificate` | present the moment all four tiers are passed (`FR-02.7`) |
 | `may_reattempt` | a failed tier may be retaken without limit (`FR-02.6`) |
+| `wrong_question_ids` | on a failed attempt, the ids of the questions answered wrongly or not at all; `[]` on a pass. Never the right option or the explanation, because the next attempt draws from the same bank (`FR-02.4`) |
 
 ### `GET /safety/certificate`
 The student's own certificate, or `404`. Once issued it is never edited or
@@ -118,7 +119,8 @@ and `403` with code `not_licensed` (or `no_class`) from `start`.
 ### `GET /experiments/{id}`
 The experiment with its chemical equation and explanatory note (`FR-03.6`), its
 steps in declared order (`FR-03.4`), and `resume` when an attempt was left
-unfinished (`FR-03.5`).
+unfinished (`FR-03.5`). `features.voice` says whether the avatar can speak (an
+ElevenLabs key and voice are set); the page shows the speaker button only then.
 
 ### `POST /experiments/{id}/start`
 ```json
@@ -140,11 +142,35 @@ sequence answers `422 out_of_order` (`FR-03.4`). The response carries
 ```json
 { "question": "Why does it foam?" }
 ```
-Omit `question` for the step opener, which is cached for a day. The response is
-always `{ "text": "...", "source": "ai" | "preauthored" }`. `source` says where
-the text came from; `preauthored` means the AI service was unavailable and the
-stored line was used instead (`NFR-06`). **There is no error state here**: the
+Omit `question` for the step opener; an AI opener is cached for a day, a
+pre-authored one never is. The response is always
+`{ "text": "...", "source": "ai" | "preauthored" }`. `source` says where the text
+came from; `preauthored` means the AI service was unavailable and the stored line
+was used instead (`NFR-06`), and then `reason` says why: `no_key` (no
+`GEMINI_API_KEY`), `empty_response` (the service refused or sent nothing) or
+`exception` (timeout or network). Every fall back is logged with its reason. The
+client labels a pre-authored answer as "AI offline", because it is the step's lab
+notes and not an answer to the question. **There is no error state here**: the
 client never has to handle an absent answer.
+
+### `POST /steps/{id}/voice`
+```json
+{ "text": "Never eat in the lab." }
+```
+The avatar speaks one of the step's **own** lines: its instruction, its
+pre-authored guidance or one of its avatar messages. Any other text answers
+`422 not_a_step_line`, so the paid voice service cannot read out arbitrary text.
+Answers `{ "url": "..." }`, the address of an MP3 made once per line and kept on
+the assets disk; every later student gets the stored file. Same gates as the step
+(`403` before Safety Tier 1 or outside the licence). `503 voice_unavailable` when
+ElevenLabs is not set up or does not answer; the line is on screen either way.
+Shares the `guidance` rate limit (30 a minute).
+
+### `GET /voice/{hash}.mp3`
+The stored audio when `ASSETS_DISK=local`. No token, because an `<audio>` element
+cannot send one; the file is a spoken copy of a step's text, named by a hash, and
+is only ever made through the signed-in call above. With `ASSETS_DISK=s3` the
+`url` points at the bucket or the Cloudflare CDN (`AWS_URL`) instead.
 
 ---
 
@@ -298,6 +324,28 @@ the text students read. Each broadcast is recorded in the audit log as
 `broadcast.sent`, and `GET /teacher/notifications` reads the teacher's sent
 history back from there.
 
+Every notification row (a broadcast, or a task assigned through
+`POST /teacher/tasks`) is also pushed to the student's phone through FCM HTTP v1
+(`FR-09.6`) once `FCM_PROJECT_ID` and `FCM_CREDENTIALS` are set. The phone
+registers its token with `POST /push/register`
+(`{ "device_token": "...", "platform": "android" }`). A token FCM reports as
+unregistered is removed; the notification stays in the inbox.
+
+### `POST /teacher/live/auth`
+`FR-09.3` with `FR-09.1`. Pusher's client calls this before the class monitor may
+listen to `private-class.{id}`:
+```json
+{ "socket_id": "123.456", "channel_name": "private-class.7" }
+```
+Answers `{ "auth": "key:signature" }` only for a teacher assigned to that class;
+any other teacher gets `403 not_assigned` and an audit entry, like every teacher
+route. `503 live_unavailable` when Pusher is not set up, and the page keeps
+refreshing every 5 seconds. The server sends `student.updated` with
+`{ "student_id": n }` to the class's channel whenever a value on the monitor
+changes (points, rank, streak, last activity, safety tiers, certificate,
+experiments, quiz score, readiness); the page then fetches the row through the
+checked API, so no student data passes through Pusher.
+
 ---
 
 ## Readiness reports (M4)
@@ -368,6 +416,6 @@ key: about 0.7 seconds over HTTP; not yet measured with Gemini or on the server.
 
 ## Not built yet
 
-The live class channel for `FR-09.3`,
-administrator reporting and export (`FR-10.3` to `FR-10.7`), and push delivery
-through FCM (`FR-09.6`; the tokens are stored, nothing sends to them yet).
+Administrator reporting and export (`FR-10.3` to `FR-10.7`). The live class
+channel (`FR-09.3`), push delivery (`FR-09.6`) and the avatar's voice are built
+and wait on their accounts (`docs/integrations.md`).

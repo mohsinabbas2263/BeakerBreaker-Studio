@@ -9,9 +9,36 @@ return [
         ),
     ],
 
-    'elevenlabs' => ['key' => env('ELEVENLABS_API_KEY')],
+    // The avatar's voice (Beaky). Any voice from the ElevenLabs voice library works;
+    // without a key and a voice the lessons are text only, as before.
+    'elevenlabs' => [
+        'key' => env('ELEVENLABS_API_KEY'),
+        'voice_id' => env('ELEVENLABS_VOICE_ID'),
+        'model_id' => env('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2'),
+    ],
 
-    'fcm' => ['server_key' => env('FCM_SERVER_KEY')],
+    // FR-09.6: Firebase Cloud Messaging, HTTP v1. The legacy server key API was
+    // retired by Google in 2024; v1 signs in with the project's service account.
+    // FCM_CREDENTIALS is the path to the service account JSON file (or the JSON
+    // itself). Never commit that file.
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
+    // FR-09.3: Pusher Channels, for the teacher's live class view. Without these the
+    // class monitor refreshes itself every 5 seconds instead.
+    'pusher' => [
+        'app_id' => env('PUSHER_APP_ID'),
+        'key' => env('PUSHER_APP_KEY'),
+        'secret' => env('PUSHER_APP_SECRET'),
+        'cluster' => env('PUSHER_APP_CLUSTER', 'ap2'),
+    ],
+
+    // Generated assets (the avatar's voice audio): 'local' keeps them in storage/app,
+    // 's3' puts them in the bucket set by the AWS_* settings, served through
+    // Cloudflare when AWS_URL is the CDN address.
+    'assets' => ['disk' => env('ASSETS_DISK', 'local')],
 
     // The Next.js portal. Password reset links point here (FR-01.3).
     'frontend' => ['url' => env('FRONTEND_URL', 'http://localhost:3000')],

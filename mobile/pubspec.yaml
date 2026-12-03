@@ -42,6 +42,10 @@ dependencies:
   arcore_flutter_plus: ^1.0.2
   arkit_plugin: ^1.5.0
   vector_math: ^2.4.4
+  # FR-09.6: push notifications. Values for the Firebase project come from
+  # --dart-define at build time (lib/push.dart), so the app runs without them.
+  firebase_core: ^4.12.0
+  firebase_messaging: ^16.7.0
 
 dev_dependencies:
   flutter_test:

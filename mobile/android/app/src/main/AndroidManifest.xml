@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- FR-09.6: Android 13 and later ask before showing notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- FR-05.2: the camera is asked for only when AR mode starts. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- AR is optional: the app installs on any phone, and one without ARCore gets

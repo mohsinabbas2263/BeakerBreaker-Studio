@@ -26,6 +26,17 @@
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Paid and external services stay off in tests, whatever .env holds; a test
+             that needs one sets its config and fakes the HTTP calls. -->
+        <env name="GEMINI_API_KEY" value=""/>
+        <env name="ELEVENLABS_API_KEY" value=""/>
+        <env name="ELEVENLABS_VOICE_ID" value=""/>
+        <env name="FCM_PROJECT_ID" value=""/>
+        <env name="FCM_CREDENTIALS" value=""/>
+        <env name="PUSHER_APP_ID" value=""/>
+        <env name="PUSHER_APP_KEY" value=""/>
+        <env name="PUSHER_APP_SECRET" value=""/>
+        <env name="ASSETS_DISK" value="local"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>

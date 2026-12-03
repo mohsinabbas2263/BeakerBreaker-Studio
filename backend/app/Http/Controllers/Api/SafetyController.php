@@ -174,6 +174,9 @@ class SafetyController extends Controller
             'certificate' => $certificate,
             // FR-02.6: a failed tier may be reattempted without limit.
             'may_reattempt' => ! $attempt->passed,
+            // A failed attempt says which questions to look at again, by id; the
+            // client already has their wording. Never the right option.
+            'wrong_question_ids' => $attempt->passed ? [] : $this->safety->wrongQuestionIds($attempt),
         ]);
     }
 

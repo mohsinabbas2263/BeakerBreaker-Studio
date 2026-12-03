@@ -7,3 +7,9 @@ npm-debug.log*
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Firebase Hosting: firebase.json is written by scripts/build-firebase.mjs on every
+# build (its security policy names the API address); .firebase/ is the CLI's cache.
+/firebase.json
+/.firebase
+firebase-debug.log*

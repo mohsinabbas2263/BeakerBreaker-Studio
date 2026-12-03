@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExperimentController;
 use App\Http\Controllers\Api\LeaderboardController;
+use App\Http\Controllers\Api\LiveClassController;
 use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\SafetyController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeacherClassController;
 use App\Http\Controllers\Api\TeacherController;
+use App\Http\Controllers\Api\VoiceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +22,14 @@ use Illuminate\Support\Facades\Route;
  */
 
 Route::post('/login', [AuthController::class, 'login']);
+
+// The avatar's voice audio, kept on the local disk (VoiceService). An <audio> element
+// cannot send a token, and the file is only a spoken copy of a step's own text, named
+// by its hash; it is made only through the signed-in POST /steps/{step}/voice below.
+Route::get('/voice/{hash}.mp3', [VoiceController::class, 'file'])
+    ->where('hash', '[a-f0-9]{40}')
+    ->middleware('throttle:api')
+    ->name('voice.file');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password');
 
@@ -44,6 +54,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/sessions/{session}/steps/{step}/actions', [ExperimentController::class, 'act']);   // game steps
         Route::post('/steps/{step}/guidance', [ExperimentController::class, 'guidance'])
             ->middleware('throttle:guidance');                                                 // paid AI calls
+        Route::post('/steps/{step}/voice', [VoiceController::class, 'step'])
+            ->middleware('throttle:guidance');                                                 // paid voice calls
 
         Route::get('/experiments/{experiment}/quiz', [QuizController::class, 'show']);
         Route::post('/experiments/{experiment}/quiz', [QuizController::class, 'submit']);
@@ -82,5 +94,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         // FR-09.7: broadcast a notification to a class.
         Route::post('/teacher/broadcast', [TeacherController::class, 'broadcast']);
         Route::get('/teacher/notifications', [TeacherController::class, 'sent']);
+
+        // FR-09.3: Pusher asks here before a teacher's browser may listen to a class.
+        Route::post('/teacher/live/auth', [LiveClassController::class, 'auth']);
     });
 });

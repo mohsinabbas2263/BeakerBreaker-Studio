@@ -2,9 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\Certificate;
+use App\Models\ExperimentSession;
+use App\Models\QuizAttempt;
+use App\Models\ReadinessReport;
+use App\Models\SafetyAttempt;
+use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\LiveClassService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,5 +64,19 @@ class AppServiceProvider extends ServiceProvider
         // reset mail or hammer reset tokens. Ten a minute still covers a whole lab.
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(10)
             ->by($request->ip()));
+
+        // FR-09.3: everything that changes a value on the teacher's class monitor
+        // (points, rank, streak and last activity; safety tiers and the certificate;
+        // experiments and quiz scores; readiness) tells the class's live channel.
+        // LiveClassService does nothing until Pusher is set up.
+        $studentChanged = fn (Model $model) => app(LiveClassService::class)
+            ->studentChanged((int) ($model->getAttribute('subject_user_id') ?? $model->getAttribute('user_id')));
+
+        StudentProfile::saved($studentChanged);
+        ExperimentSession::saved($studentChanged);
+        SafetyAttempt::created($studentChanged);
+        QuizAttempt::created($studentChanged);
+        Certificate::created($studentChanged);
+        ReadinessReport::created($studentChanged);
     }
 }
