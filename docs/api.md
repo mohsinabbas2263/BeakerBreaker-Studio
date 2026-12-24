@@ -30,6 +30,10 @@ Five failures from one address, or 20 on one account, inside fifteen minutes ans
 same `422` message, so the endpoint cannot be used to discover which addresses
 exist.
 
+After the last day of the school's licence (Pakistan time), a student or teacher with the right
+password gets `403` with code `licence_ended` and a message to show. Those already signed in
+get `401` with the same code from every route. Administrators are not stopped.
+
 **There is no `POST /register`.** An account exists because an administrator
 made one, and for no other reason (`FR-01.6`).
 

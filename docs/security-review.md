@@ -86,8 +86,10 @@ be loaded here).
    five wrong passwords lock out the school for 15 minutes. That is what `FR-01.4` says.
    Counting per account and address together would solve it, but changes the requirement.
    A school server does not have this problem.
-2. **The licence is not enforced.** After `licence_end`, or above `student_cap`, everything
-   still works.
+2. **More students than the licence allows.** Decided and built, 24 Dec 2026: after
+   `licence_end` students and teachers are stopped, and the school is reminded of the date and
+   of its number of students beforehand. Whether adding students must also **stop** at
+   `student_cap` is not decided; today it does not.
 3. **Administrators have only a password**, no second step. They can see every student of
    their school.
 4. **Students' questions go to Google** when a Gemini key is set. Schools and parents should

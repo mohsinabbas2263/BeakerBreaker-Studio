@@ -66,6 +66,14 @@ class AuthController extends Controller
             return response()->json(['message' => 'This account is suspended.'], 403);
         }
 
+        // Only after the right password, so nobody else learns about the school's licence.
+        if ($user->stoppedByLicence()) {
+            return response()->json([
+                'code' => 'licence_ended',
+                'message' => $user->school->licenceEndedMessage(),
+            ], 403);
+        }
+
         $throttle->succeeded();
 
         // SR-05: a fresh login invalidates what came before it.

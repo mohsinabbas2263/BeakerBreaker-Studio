@@ -25,8 +25,11 @@ class SchoolStats extends StatsOverviewWidget
         $certified = Certificate::whereIn('user_id', $users('student')->select('id'))->distinct()->count('user_id');
         $rate = SchoolReportService::percent($certified, $students);
 
+        $cap = AdminScope::user()?->school?->student_cap;
+
         return [
-            Stat::make('Students', $students),
+            Stat::make('Students', $students)
+                ->description($cap ? "of {$cap} your licence allows" : null),
             Stat::make('Teachers', $users('teacher')->count()),
             Stat::make('Classes', AdminScope::bySchoolColumn(SchoolClass::query())->count()),
             Stat::make('Certified', $rate === null ? 'No data' : $rate.'%')

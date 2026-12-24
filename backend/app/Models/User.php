@@ -202,4 +202,10 @@ class User extends Authenticatable implements FilamentUser, HasName
     {
         return (int) $this->safetyAttempts()->where('passed', true)->max('tier_number');
     }
+
+    /** Students and teachers of a school whose licence is over (EnsureLicence). */
+    public function stoppedByLicence(): bool
+    {
+        return ! $this->isAdministrator() && (bool) $this->school?->licenceHasEnded();
+    }
 }

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // SR-04: role checks run on the server, never in the client.
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
+            'licence' => \App\Http\Middleware\EnsureLicence::class,
         ]);
 
         // SR-02: security headers on every response, HSTS in production.

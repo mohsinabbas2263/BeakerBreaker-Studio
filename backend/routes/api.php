@@ -36,7 +36,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middle
 Route::post('/sign-in-code', [AuthController::class, 'useSignInCode'])->middleware('throttle:sign-in-code');
 
 // SR-03: everything below requires a valid access token, and is rate limited per user.
-Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'licence', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 

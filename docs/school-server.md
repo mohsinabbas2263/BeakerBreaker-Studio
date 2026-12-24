@@ -22,7 +22,7 @@ Lab computers, teachers' laptops ──school network, HTTPS──► the school
 - **It costs no hosting, but it is not free.** The school needs a computer that stays on
   during school hours, someone who can restart it, and a visit from us for updates.
 - **The school has the computer, so the school has the program.** Someone with
-  administrator rights on it can read the code and change the licence dates. The contract
+  administrator rights on it can read the code and change the licence dates, or the clock. The contract
   has to cover that; the software cannot stop it.
 
 | | School's own server | Cloud (`docs/deploy.md`) |

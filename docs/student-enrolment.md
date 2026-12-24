@@ -1,6 +1,8 @@
 # Who enters the students?
 
-For Rabail and Mohsin to decide. Nothing here has been changed.
+**Decided by Rabail, 24 Dec 2026: the school's own administrator adds and removes students
+(option A).** The team keeps the same access, for help, and does not do it day to day. This
+is how the system already works, so nothing had to be built. The options are kept below.
 
 ## How it is today
 
