@@ -65,6 +65,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(10)
             ->by($request->ip()));
 
+        // sign-in codes: a whole class may set passwords in one lesson from one address;
+        // wrong codes are stopped by LoginThrottle long before this.
+        RateLimiter::for('sign-in-code', fn (Request $request) => Limit::perMinute(60)
+            ->by($request->ip()));
+
         // FR-09.3: everything that changes a value on the teacher's class monitor
         // (points, rank, streak and last activity; safety tiers and the certificate;
         // experiments and quiz scores; readiness) tells the class's live channel.

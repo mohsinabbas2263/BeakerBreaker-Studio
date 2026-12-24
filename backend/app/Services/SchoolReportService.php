@@ -194,6 +194,30 @@ class SchoolReportService
     }
 
     /**
+     * UC-18: one sign-in code per student, for a class with no email.
+     *
+     * @param  iterable<User>  $students
+     */
+    public function signInCodesCsv(SchoolClass $class, iterable $students): string
+    {
+        $codes = app(SignInCodeService::class);
+        $until = $codes->validUntil()->format('Y-m-d');
+
+        $out = fopen('php://temp', 'r+');
+        fputcsv($out, ['Student', 'Class', 'Email (to sign in)', 'Sign-in code', 'Works until'], ',', '"', '');
+
+        foreach ($students as $student) {
+            fputcsv($out, array_map([self::class, 'cell'], [
+                $student->display_name, $class->title, $student->email, $codes->codeFor($student), $until,
+            ]), ',', '"', '');
+        }
+
+        rewind($out);
+
+        return self::safe((string) stream_get_contents($out));
+    }
+
+    /**
      * A name typed by a person could start with =, + or @, which a spreadsheet
      * would run as a formula when the file is opened. Such a cell is prefixed
      * with an apostrophe so it stays text.

@@ -69,7 +69,7 @@ class NotificationController extends Controller
     public function registerPushToken(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'device_token' => ['required', 'string', 'max:512'],
+            'device_token' => ['required', 'string', 'max:255'],
             'platform'     => ['required', 'in:android,ios,web'],
         ]);
 

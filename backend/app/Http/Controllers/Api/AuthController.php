@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\SignInCodeService;
+use App\Support\LoginThrottle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -21,10 +22,12 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
-    /** FR-01.4: five failures from an address inside fifteen minutes. */
-    public const MAX_ATTEMPTS = 5;
-
-    public const DECAY_SECONDS = 900;
+    /**
+     * A bcrypt hash (work factor 12, SR-01) of a random string nobody kept. Written
+     * down rather than made on demand: making it would cost a second hash on every
+     * request for an unknown address, and that extra time told the two cases apart.
+     */
+    private const DUMMY_HASH = '$2y$12$sGo9AIhEwOvWoY6Nc/GEGuUGdgC4NdgMypcAN93fr5Z1Tuzb5wPTG';
 
     public function login(Request $request): JsonResponse
     {
@@ -34,11 +37,10 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $key = 'login:'.$request->ip();
+        // FR-01.4: five failures from an address inside fifteen minutes.
+        $throttle = new LoginThrottle($request->ip(), $credentials['email']);
 
-        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
-            $seconds = RateLimiter::availableIn($key);
-
+        if ($seconds = $throttle->blockedFor()) {
             return response()->json([
                 'message' => "Too many failed attempts. Try again in {$seconds} seconds.",
                 'retry_after' => $seconds,
@@ -49,10 +51,10 @@ class AuthController extends Controller
 
         // An unknown address still pays for one hash check, so the response time
         // does not tell an attacker which addresses have accounts.
-        $hash = $user?->password ?? self::dummyHash();
+        $hash = $user?->password ?? self::DUMMY_HASH;
 
         if (! Hash::check($credentials['password'], $hash) || ! $user) {
-            RateLimiter::hit($key, self::DECAY_SECONDS);
+            $throttle->failed();
 
             // The same message for both cases: no probing for valid addresses.
             throw ValidationException::withMessages([
@@ -64,7 +66,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'This account is suspended.'], 403);
         }
 
-        RateLimiter::clear($key);
+        $throttle->succeeded();
 
         // SR-05: a fresh login invalidates what came before it.
         $user->tokens()->delete();
@@ -139,12 +141,45 @@ class AuthController extends Controller
             : response()->json(['message' => 'That reset link is no longer valid.'], 422);
     }
 
-    /** A hash of a random string, made once per process, at the same work factor. */
-    private static function dummyHash(): string
+    /**
+     * UC-18: choose a password with a code from the administrator (SignInCodeService),
+     * for someone with no email. Wrong codes count as failed sign-ins (FR-01.4).
+     */
+    public function useSignInCode(Request $request, SignInCodeService $codes): JsonResponse
     {
-        static $hash = null;
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'code' => ['required', 'string', 'max:40'],
+            'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
+        ]);
 
-        return $hash ??= Hash::make(Str::random(40));
+        $throttle = new LoginThrottle($request->ip(), $data['email']);
+
+        if ($seconds = $throttle->blockedFor()) {
+            return response()->json([
+                'message' => "Too many failed attempts. Try again in {$seconds} seconds.",
+                'retry_after' => $seconds,
+            ], 429);
+        }
+
+        $user = User::where('email', $data['email'])->where('status', 'active')->first();
+
+        if (! $user || ! $codes->matches($user, $data['code'])) {
+            $throttle->failed();
+
+            // One message for an unknown address, a wrong code and an old one.
+            throw ValidationException::withMessages([
+                'code' => ['That email address and code do not match, or the code is too old.'],
+            ]);
+        }
+
+        // SR-01: hashed by the cast. SR-05: the change ends every older session.
+        $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        $throttle->succeeded();
+
+        AuditLog::record($user->id, 'password.set_with_code', "user:{$user->id}", [], $request->ip());
+
+        return response()->json(['message' => 'Password saved. Sign in with it now.']);
     }
 
     protected function userPayload(User $user): array

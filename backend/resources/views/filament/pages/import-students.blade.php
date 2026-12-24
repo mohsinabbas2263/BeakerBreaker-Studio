@@ -10,7 +10,7 @@
     @if ($created !== null)
         <x-filament::section>
             <x-slot name="heading">Done</x-slot>
-            {{ $created }} student accounts were created. Each one was sent a welcome email.
+            {{ $created }} student accounts were created. Students with a working email get a link to choose a password. For the others, open Users and choose &ldquo;Sign-in codes&rdquo;.
         </x-filament::section>
     @endif
 

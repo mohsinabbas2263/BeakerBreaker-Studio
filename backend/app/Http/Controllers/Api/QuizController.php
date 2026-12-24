@@ -91,7 +91,7 @@ class QuizController extends Controller
     public function submit(Request $request, Experiment $experiment): JsonResponse
     {
         $validated = $request->validate([
-            'answers'        => ['present', 'array'],
+            'answers'        => ['present', 'array', 'max:100'],
             'answers.*'      => ['required', 'integer', 'min:0', 'max:9'],
             // FR-04.4: an attempt may name only the student's own run of this experiment.
             'session_id'     => ['nullable', 'integer', Rule::exists('experiment_sessions', 'id')
@@ -156,7 +156,8 @@ class QuizController extends Controller
             'session_id' => $validated['session_id'] ?? null,
             'score' => $score,
             'passed' => $passed,
-            'submitted_answers' => $answers,
+            // Only the questions that were handed out; anything else in the request is noise.
+            'submitted_answers' => array_intersect_key($answers, $permMap),
             'submitted_at' => now(),
         ]);
 

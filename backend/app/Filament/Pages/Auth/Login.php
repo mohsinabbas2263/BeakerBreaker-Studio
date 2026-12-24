@@ -2,11 +2,10 @@
 
 namespace App\Filament\Pages\Auth;
 
-use App\Http\Controllers\Api\AuthController;
+use App\Support\LoginThrottle;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
 use Filament\Notifications\Notification;
 use Filament\Pages\Auth\Login as BaseLogin;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,10 +18,11 @@ class Login extends BaseLogin
 {
     public function authenticate(): ?LoginResponse
     {
-        $key = 'login:'.request()->ip();
+        $email = $this->data['email'] ?? '';
+        $throttle = new LoginThrottle(request()->ip(), is_string($email) ? $email : '');
 
-        if (RateLimiter::tooManyAttempts($key, AuthController::MAX_ATTEMPTS)) {
-            $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+        if ($seconds = $throttle->blockedFor()) {
+            $minutes = (int) ceil($seconds / 60);
 
             Notification::make()
                 ->title('Too many failed attempts')
@@ -36,13 +36,13 @@ class Login extends BaseLogin
         try {
             $response = parent::authenticate();
         } catch (ValidationException $e) {
-            RateLimiter::hit($key, AuthController::DECAY_SECONDS);
+            $throttle->failed();
 
             throw $e;
         }
 
         if ($response !== null) {
-            RateLimiter::clear($key);
+            $throttle->succeeded();
         }
 
         return $response;

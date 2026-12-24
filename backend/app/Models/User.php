@@ -48,6 +48,35 @@ class User extends Authenticatable implements FilamentUser, HasName
         });
 
         static::deleted(fn (User $user) => $user->tokens()->delete());
+
+        // FR-09.1 and SR-04: a teacher who changes school, or stops being a teacher, loses
+        // the classes of the old one at once; otherwise the old assignment would go on
+        // opening that school's students to them. The same for a student's class.
+        static::updated(function (User $user) {
+            if (! $user->wasChanged(['school_id', 'role'])) {
+                return;
+            }
+
+            $keep = $user->isTeacher()
+                ? SchoolClass::where('school_id', $user->school_id)->pluck('id')
+                : collect();
+            $user->taughtClasses()->detach($user->taughtClasses()->pluck('classes.id')->diff($keep));
+
+            $user->profile()
+                ->when($user->isStudent(), fn ($q) => $q->whereDoesntHave(
+                    'schoolClass', fn ($c) => $c->where('school_id', $user->school_id)
+                ))
+                ->update(['class_id' => null]);
+        });
+    }
+
+    /**
+     * FR-01.3. Queued: sending the mail inside the request would take longer for an
+     * address that has an account than for one that has not, and say which is which.
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
     }
 
     protected function casts(): array
