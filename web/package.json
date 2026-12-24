@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "build:firebase": "node scripts/build-firebase.mjs",
+    "build:school": "node scripts/build-school.mjs",
     "deploy:firebase": "npm run build:firebase && npx --yes firebase-tools deploy --only hosting"
   },
   "dependencies": {

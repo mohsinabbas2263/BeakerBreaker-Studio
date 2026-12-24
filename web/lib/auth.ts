@@ -66,7 +66,7 @@ export function useAuth() {
     setLoading(false);
     // Show the stored copy at once, then bring it up to date from the server. Not on
     // the sign-in pages: an expired token there would only bounce back to /login.
-    if (!/^\/(login|forgot-password|reset-password)/.test(window.location.pathname)) {
+    if (!/^\/(login|forgot-password|reset-password|sign-in-code)/.test(window.location.pathname)) {
       refreshStoredUser();
     }
     // updateStoredUser() and refreshStoredUser() fire this, so the sidebar and every
