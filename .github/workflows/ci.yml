@@ -2,6 +2,10 @@
 # NFR-10: the backend suite carries the coverage tests; NFR-06: it runs with no Gemini key.
 name: CI
 
+# The jobs only read the code; the token they are given can do nothing else.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -49,3 +53,22 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx next build
+
+  # Builds the production images and starts a school's server the way a school does
+  # (docs/school-server.md), then checks pages, HTTPS, encryption and a restored backup.
+  # The cloud server runs the same containers, so this covers docs/deploy.md too.
+  school-server:
+    name: School server (Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up
+        run: bash deploy/school/setup.sh --ip "$(hostname -I | awk '{print $1}')"
+      - name: Check
+        run: bash deploy/school/check.sh
+      - name: Set up again, as an update does
+        run: bash deploy/school/setup.sh && bash deploy/school/check.sh
+      - name: Logs
+        if: failure()
+        run: cd deploy && docker compose ps -a && docker compose logs --tail 60

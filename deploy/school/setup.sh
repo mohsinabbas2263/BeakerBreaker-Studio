@@ -97,7 +97,8 @@ keep $L APP_KEY "base64:$(openssl rand -base64 32)"
 
 # ---- 3. Build and start ----
 say "Building (the first time takes a while and needs the internet)"
-docker compose build
+docker compose pull --ignore-buildable
+docker compose build --pull
 
 say "Preparing the database's encryption key folder (SR-06)"
 docker compose run --rm --no-deps --user root --entrypoint sh mysql \

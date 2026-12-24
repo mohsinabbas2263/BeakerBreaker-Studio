@@ -33,7 +33,7 @@ x-laravel: &laravel
 
 services:
   proxy:
-    image: caddy:2.8-alpine
+    image: caddy:2-alpine
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     ports: ["80:80", "443:443"]
@@ -97,7 +97,7 @@ services:
       retries: 12
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:7-alpine
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]

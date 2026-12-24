@@ -37,7 +37,7 @@ RUN composer dump-autoload --optimize --no-dev \
 USER www-data
 CMD ["php-fpm"]
 
-FROM nginx:1.27-alpine AS web
+FROM nginx:stable-alpine AS web
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=app /var/www/html/public /var/www/html/public
 
