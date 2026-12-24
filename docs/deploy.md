@@ -1,5 +1,8 @@
 # Deploying Beaker Breakers Studio
 
+This is the cloud set-up. For one computer inside a school with no cloud hosting, see
+`docs/school-server.md`; both use the same containers.
+
 The runbook for M9 (`docs/build-order.md`) and Sprint 4 (`docs/sprint-plan.md`). The API,
 admin panel, database, cache and backups run on one Linux VPS with Docker Compose; the web
 portal runs on Firebase Hosting as a static export (decided by Rabail, 2 Dec 2026: the
@@ -17,7 +20,7 @@ Students' browsers ──HTTPS──► Firebase Hosting (web/out/, Next.js stat
 
 | Check | Status |
 |---|---|
-| The backend tests on **MySQL 8.4** (not only SQLite) | ✅ all 247 passed, 21 Nov 2026, MySQL 8.4.9 (203 on 11 Nov, 184 on 9 Nov) |
+| The backend tests on **MySQL 8.4** (not only SQLite) | ✅ all 305 passed, 24 Dec 2026, MySQL 8.4.13 (247 on 21 Nov, 203 on 11 Nov, 184 on 9 Nov) |
 | `migrate:fresh --seed` on MySQL 8.4 | ✅ |
 | Encryption at rest (`SR-06`) with the settings in `deploy/mysql/` | ✅ every tablespace encrypted; the email is not readable in the raw file (`deploy/mysql/README.md`) |
 | Backup, then restore into a fresh database (`SR-10`) | ✅ counts match; the backup file holds no plain text; a wrong passphrase is refused |
@@ -26,8 +29,8 @@ Students' browsers ──HTTPS──► Firebase Hosting (web/out/, Next.js stat
 | Web portal static export for Firebase Hosting (step 6) | ✅ 2 Dec 2026, `npm run build:firebase` and the Firebase Hosting emulator, against a stand-in API (not the real backend): every page built; `/experiments/<id>`, `/run` and `/quiz` served from the placeholder page and calling the API with the real id; security headers and caching headers sent; `next dev` and `next build` unchanged. Check again on the live site with the real API |
 | Bulk import of 500 students within 60 s (`FR-10.2`) | ✅ 21 Nov 2026, 0.5 s on SQLite and 1.0 s on MySQL 8.4, both on the development machine (welcome emails are queued, not counted). Check again on the server |
 | Report and certificate register export within 10 s (`FR-10.7`) | ✅ asserted in the tests on small data only. Measure with a real school's data |
-| The Docker images build and the stack starts | ❌ **not run**: Docker is not installed on the development machine. First thing to check on the server |
-| TLS 1.3 only (`SR-02`) | ❌ configured in `Caddyfile`, check on the server (step 7) |
+| The Docker images build and the stack starts | ✅ 24 Dec 2026, on a test machine and on every pull request (CI). It did not work before: see `docs/security-review.md` |
+| TLS 1.3 only (`SR-02`) | ✅ 24 Dec 2026, TLS 1.2 refused, on the test machine. Check again on the server (step 7) |
 | 300 ms at p95 for 1000 users (`NFR-01`, `NFR-04`) | ❌ load test not run |
 | First paint within 3 s (`NFR-02`), browser matrix (`NFR-09`), WCAG 2.1 AA (`NFR-08`) | ❌ not measured |
 
@@ -100,9 +103,9 @@ docker compose -f deploy/docker-compose.yml exec app php artisan db:seed --force
 docker compose -f deploy/docker-compose.yml exec app php artisan optimize
 ```
 
-`db:seed` loads the safety questions and the 36 textbook experiments, and also a **demo
-school with test accounts** (`DemoSchoolSeeder`). Before real students are added, remove
-the demo accounts or change their passwords in the admin panel.
+`db:seed` loads the safety questions and the 36 textbook experiments. The demo school with
+its test accounts is left out when `APP_ENV=production`. For a server that only shows the
+product: `php artisan db:seed --class=DemoSchoolSeeder --force`; never add real students to it.
 
 Then make the team's own administrator, and onboard each school (`backend/README.md`,
 "Onboarding a school"):
@@ -195,25 +198,31 @@ deploys but no one can sign in.
 
 ## 8. Backups (`SR-10`)
 
-The `backup` container dumps the database every day at 02:00 Pakistan time into the
-`backups` volume, encrypted, and keeps 31 days. Run one now and **restore it** into a
+The `backup` container dumps the database every day at 02:00 Pakistan time, or as soon as
+the last backup is 24 hours old, into the `backups` volume, encrypted, and keeps 31 days.
+It opens each backup again before it reports "backup ok", and `docker compose ps` shows it
+as unhealthy when there is none from the last 26 hours. Run one now and **restore it** into a
 check database; a backup that has never been restored is not known to be recoverable:
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec backup sh /usr/local/bin/backup.sh
+docker compose -f deploy/docker-compose.yml exec backup bash /usr/local/bin/backup.sh
 docker compose -f deploy/docker-compose.yml exec backup ls -l /backups
 docker compose -f deploy/docker-compose.yml cp backup:/backups ./backups-copy   # keep a copy off the server too
 ```
 
-To restore: copy `deploy/restore.sh` into the backup container and run
-`sh restore.sh /backups/<file> beaker_restore_check`, then compare row counts with the live
-database. Repeat this once a month during the pilot.
+Restore it, then compare row counts with the live database. Repeat this once a month
+during the pilot:
+
+```bash
+docker compose -f deploy/docker-compose.yml run --rm restore /backups/<file> beaker_restore_check
+```
 
 ## 9. Updating
 
 ```bash
 git pull
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env build
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env build --pull   # --pull: security fixes in the base images
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env pull --ignore-buildable
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 docker compose -f deploy/docker-compose.yml exec app php artisan migrate --force
 docker compose -f deploy/docker-compose.yml exec app php artisan optimize

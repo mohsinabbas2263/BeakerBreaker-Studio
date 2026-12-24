@@ -25,7 +25,7 @@ Answers the token, its expiry, the user, and `home`, which is the route the
 client should go to for that role (`FR-01.1`). The client follows `home` rather
 than deciding from the role string itself.
 
-Five failures from one address inside fifteen minutes answers `429` with
+Five failures from one address, or 20 on one account, inside fifteen minutes answers `429` with
 `retry_after` in seconds (`FR-01.4`). Wrong email and wrong password give the
 same `422` message, so the endpoint cannot be used to discover which addresses
 exist.
@@ -43,6 +43,12 @@ Deletes the token used to make the call.
 Single-use token, expires 60 minutes after issue (`FR-01.3`). The reset answers
 the same message whether or not the address is known. A successful reset deletes
 every token of that user (`SR-05`).
+
+### `POST /sign-in-code`
+For a school without email. `email`, `code`, `password`, `password_confirmation`. The code
+comes from an administrator (Users → Sign-in code), works once and for 14 days, and sets the
+password of an account that already exists (`FR-01.6`). `422` for a wrong pair or an old
+code, `429` after five failures (`FR-01.4`). It ends older sessions (`SR-05`).
 
 ---
 
