@@ -255,7 +255,14 @@ class SecurityHardeningTest extends TestCase
 
     public function test_api_answers_carry_a_policy_that_loads_nothing(): void
     {
-        $this->assertSame("default-src 'none'; frame-ancestors 'none'",
+        $this->assertSame("default-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
             $this->getJson('/api/me')->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_the_api_answers_401_and_422_as_json_even_when_json_is_not_asked_for(): void
+    {
+        // SR-03: this was an error 500, because Laravel looked for a sign-in page.
+        $this->get('/api/profile')->assertStatus(401)->assertHeader('Content-Type', 'application/json');
+        $this->post('/api/login', [])->assertStatus(422)->assertHeader('Content-Type', 'application/json');
     }
 }

@@ -42,7 +42,7 @@ class SecurityHeaders
     private function contentPolicy(Request $request): string
     {
         if ($request->is('api/*')) {
-            return "default-src 'none'; frame-ancestors 'none'";
+            return "default-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
         }
 
         return implode('; ', [
