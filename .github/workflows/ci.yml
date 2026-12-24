@@ -34,6 +34,38 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
+  # The free cloud server keeps its data in Postgres (docs/free-cloud.md). The same tests
+  # run there, with row level security, then the real container starts, and a backup of
+  # its database is made and restored.
+  free-cloud:
+    name: Free cloud server (Postgres, Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci-only }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, zip, pdo_pgsql, pdo_sqlite, sqlite3, bcmath, gd
+          coverage: none
+      - name: Backend tests on Postgres
+        working-directory: backend
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          cp .env.example .env && php artisan key:generate
+          sed -i 's/<env name="DB_CONNECTION" value="sqlite"/<env name="DB_CONNECTION" value="pgsql"/;s/<env name="DB_DATABASE" value=":memory:"/<env name="DB_DATABASE" value="postgres"/' phpunit.xml
+          grep -q 'value="pgsql"' phpunit.xml
+          DB_HOST=127.0.0.1 DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD=ci-only DB_PERSISTENT=true php artisan test
+          git checkout phpunit.xml
+      - name: Start the container as Render does, and check it
+        run: bash deploy/free/check.sh "postgresql://postgres:ci-only@127.0.0.1:5432"
+
   web:
     name: Web build (Next.js)
     runs-on: ubuntu-latest

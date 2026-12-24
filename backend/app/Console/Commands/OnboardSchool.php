@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\School;
 use App\Models\User;
 use App\Notifications\WelcomeNotification;
+use App\Support\OutgoingMail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -128,7 +129,8 @@ class OnboardSchool extends Command
 
         $this->info(($school ? 'School administrator' : 'Team administrator')." made: {$admin->display_name} <{$admin->email}>.");
 
-        if ($this->option('print-link')) {
+        // A server that sends no email prints the link by itself.
+        if ($this->option('print-link') || OutgoingMail::channels() === []) {
             $this->line('Set-password link, valid once for 60 minutes. Give it to them privately:');
             $this->line(WelcomeNotification::linkFor($admin));
         } else {

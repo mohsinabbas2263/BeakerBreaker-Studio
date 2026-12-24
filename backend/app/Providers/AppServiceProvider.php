@@ -10,10 +10,13 @@ use App\Models\SafetyAttempt;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\LiveClassService;
+use App\Support\PostgresLockdown;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -23,7 +26,14 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        if (config('services.database.persistent')) {
+            config(['database.connections.pgsql.options' => [
+                \PDO::ATTR_PERSISTENT => true,
+                // One trip to the database for each query instead of three. The values
+                // still travel apart from the SQL, so this opens no way to inject.
+                \PDO::PGSQL_ATTR_DISABLE_PREPARES => true,
+            ]]);
+        }
     }
 
     public function boot(): void
@@ -47,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
                     'email' => $user->getEmailForPasswordReset(),
                 ]);
         });
+
+        // SR-04, SR-08: on Supabase no table may be left open to its public web API.
+        Event::listen(MigrationsEnded::class, fn () => PostgresLockdown::apply());
 
         // SR-03: request limits, so no single account or address can flood the API.
         // Login has its own lockout (FR-01.4, AuthController); these sit around it.

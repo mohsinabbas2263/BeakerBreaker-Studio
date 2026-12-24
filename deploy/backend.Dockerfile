@@ -12,8 +12,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 
 FROM php:8.3-fpm-alpine AS app
 
-RUN apk add --no-cache icu-dev libzip-dev oniguruma-dev $PHPIZE_DEPS \
- && docker-php-ext-install pdo_mysql intl zip opcache bcmath pcntl \
+RUN apk add --no-cache icu-dev libzip-dev oniguruma-dev libpq-dev $PHPIZE_DEPS \
+ && docker-php-ext-install pdo_mysql pdo_pgsql intl zip opcache bcmath pcntl \
  && pecl install redis \
  && docker-php-ext-enable redis \
  && apk del $PHPIZE_DEPS
@@ -55,3 +55,15 @@ FROM web AS school-web
 COPY deploy/nginx.school.conf /etc/nginx/conf.d/default.conf
 COPY --from=portal /web/school-headers.conf /etc/nginx/school-headers.conf
 COPY --from=portal /web/out /var/www/portal
+
+# The free cloud server (docs/free-cloud.md): nginx and PHP in one container, because a
+# free plan gives one container. It is the last target, so it is what Render builds.
+FROM app AS free
+USER root
+RUN apk add --no-cache nginx
+COPY deploy/free/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/free/php-fpm.conf /usr/local/etc/php-fpm.d/zzz-free.conf
+COPY deploy/free/start.sh /usr/local/bin/start-free
+USER www-data
+EXPOSE 10000
+CMD ["sh", "/usr/local/bin/start-free"]

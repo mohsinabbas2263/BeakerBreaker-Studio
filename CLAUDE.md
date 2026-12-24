@@ -15,7 +15,7 @@ Chapters 1 to 4 are written and signed off. Development started in October 2026.
 
 | Part | State |
 |---|---|
-| `backend/` | **Running, 306 tests passing** (SQLite; 305 on MySQL 8.4 on 24 Dec 2026). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
+| `backend/` | **Running, 308 tests passing** (SQLite; 305 on MySQL 8.4 and 309 on Postgres 17 on 24 Dec 2026). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
 | `Beaker Breakers Studio (2)/` | A working **UI prototype**: vanilla HTML, CSS and JavaScript, 9 student screens, all data hardcoded in `data.js`. No auth, no teacher or admin screens, no backend. It is the visual source of truth, not the application. |
 | `web/` | **Student portal (M2), teacher screens (M3), readiness reports (M4) and AR mode (M6) built** in Next.js 15. AR has been checked in a desktop browser only, not yet on phones. |
 | `mobile/` | **Flutter student app built.** Android: built and run on an emulator (11 Nov 2026), not yet on a phone. iOS: same code; builds unsigned on Codemagic (`codemagic.yaml`, passed 13 Nov 2026); not yet installed on an iPhone; not published. See `mobile/README.md`. |
@@ -36,6 +36,7 @@ Chapters 1 to 4 are written and signed off. Development started in October 2026.
 | `backend/README.md` | How to get the backend running, and what is deliberately missing. |
 | `docs/deploy.md` | The production runbook (VPS with Docker Compose, web portal on Firebase Hosting as a static export), and which checks have been run. |
 | `docs/school-server.md` | The other way to deploy: one computer inside the school, no cloud. Set-up, certificate, backups, limits. |
+| `docs/free-cloud.md` | The free cloud: Render and Supabase, for students' phones. How many students fit, limits, set-up, backups. Not yet started on the real services. |
 | `docs/security-review.md` | The review of 24 Dec 2026: what was tested, found, fixed, and what remains. |
 | `docs/student-enrolment.md` | Who enters the students today, and the options. **Not decided.** |
 
@@ -197,6 +198,12 @@ Record any further ones here, with the reason. These three are already decided:
     school that chooses this. With no email there, `FR-01.3` is served by a sign-in code from
     the administrator (`POST /sign-in-code`), beside the emailed link. The requirement is
     unchanged; Chapter 4 needs a second deployment diagram, and the supervisor must be told.
+12. **A free cloud server on Postgres, not MySQL** (asked for by Rabail, 24 Dec 2026): the
+    API on Render and the database on Supabase, both on free plans, so students can use
+    their phones, `docs/free-cloud.md`. For a pilot, one class at a time. Chapter 4 names
+    MySQL 8 and Redis 7; this option uses Postgres 17 and no Redis. `NFR-01`, `NFR-03` and
+    `NFR-04` are **not met** there. The paid cloud set-up stays on MySQL and Redis. Never write
+    SQL that only one of the two databases understands; CI runs the tests on Postgres too.
 
 Not a deviation, but the report must match: UC-01 says a user signs in with "school
 identifier and password". The data dictionary has only `email`, and the code signs in

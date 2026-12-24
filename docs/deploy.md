@@ -1,7 +1,8 @@
 # Deploying Beaker Breakers Studio
 
 This is the cloud set-up. For one computer inside a school with no cloud hosting, see
-`docs/school-server.md`; both use the same containers.
+`docs/school-server.md`; both use the same containers. For a free pilot in the cloud, see
+`docs/free-cloud.md`.
 
 The runbook for M9 (`docs/build-order.md`) and Sprint 4 (`docs/sprint-plan.md`). The API,
 admin panel, database, cache and backups run on one Linux VPS with Docker Compose; the web

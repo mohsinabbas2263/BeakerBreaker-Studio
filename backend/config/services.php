@@ -49,4 +49,9 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+
+    // Few trips to a Postgres database: its connection stays open between requests. For the free cloud server
+    // (docs/free-cloud.md), where opening an encrypted one each time used up the free
+    // plan's data. PHP undoes a transaction left open before it is used again.
+    'database' => ['persistent' => (bool) env('DB_PERSISTENT', false)],
 ];

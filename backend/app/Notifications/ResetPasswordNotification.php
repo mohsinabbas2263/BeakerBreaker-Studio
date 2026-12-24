@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\OutgoingMail;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -14,4 +15,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 class ResetPasswordNotification extends ResetPassword implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
+
+    public function via($notifiable): array
+    {
+        return OutgoingMail::channels();
+    }
 }
