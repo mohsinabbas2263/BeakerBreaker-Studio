@@ -1,0 +1,32 @@
+# A school's own server, on the school's network, with no cloud hosting. It goes on top of
+# docker-compose.yml, so both kinds of server run the same containers. Set up by
+# deploy/school/setup.sh, which writes COMPOSE_FILE into deploy/.env; after that, plain
+# `docker compose` in deploy/ uses both files (docs/school-server.md).
+#
+# What differs from the cloud:
+#   proxy   signs its own certificate for the school's address
+#   web     also serves the web portal, which is on Firebase Hosting in the cloud
+#   backup  writes to a folder of the computer, and leaves the database key out of it
+
+services:
+  proxy:
+    environment:
+      SCHOOL_NAME: ${SCHOOL_NAME:?run deploy/school/setup.sh}
+      SCHOOL_IP: ${SCHOOL_IP:?run deploy/school/setup.sh}
+    volumes:
+      - ./Caddyfile.school:/etc/caddy/Caddyfile:ro
+
+  web:
+    build:
+      target: school-web
+    image: beaker-school-web:latest
+
+  backup:
+    environment:
+      BACKUP_KEYRING: "0"
+    volumes:
+      - ${BACKUP_FOLDER:?run deploy/school/setup.sh}:/backups
+
+  restore:
+    volumes:
+      - ${BACKUP_FOLDER:?run deploy/school/setup.sh}:/backups:ro

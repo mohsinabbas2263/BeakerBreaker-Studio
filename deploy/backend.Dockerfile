@@ -1,6 +1,7 @@
 # Laravel 12 API and Filament admin, PHP 8.3 FPM. Built from the repository root:
 #   docker compose -f deploy/docker-compose.yml build
 # Target "app" serves three roles (app, queue, scheduler); the command differs.
+# Target "school-web" is the same with the web portal inside (docs/school-server.md).
 # Target "web" is nginx with a fresh copy of public/ from the same build, so the
 # admin panel's assets are never stale after a deploy.
 
@@ -39,3 +40,18 @@ CMD ["php-fpm"]
 FROM nginx:1.27-alpine AS web
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=app /var/www/html/public /var/www/html/public
+
+# The web portal as plain files, built for the address it is served from ("/api").
+FROM node:22-alpine AS portal
+WORKDIR /web
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build:school
+
+# docker-compose.school.yml: the portal, the API and the admin panel on one address.
+FROM web AS school-web
+COPY deploy/nginx.school.conf /etc/nginx/conf.d/default.conf
+COPY --from=portal /web/school-headers.conf /etc/nginx/school-headers.conf
+COPY --from=portal /web/out /var/www/portal
