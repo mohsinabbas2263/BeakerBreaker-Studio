@@ -67,11 +67,8 @@ class AuthController extends Controller
         }
 
         // Only after the right password, so nobody else learns about the school's licence.
-        if ($user->stoppedByLicence()) {
-            return response()->json([
-                'code' => 'licence_ended',
-                'message' => $user->school->licenceEndedMessage(),
-            ], 403);
+        if ($stopped = $user->stoppedBecause()) {
+            return response()->json($stopped, 403);
         }
 
         $throttle->succeeded();

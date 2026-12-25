@@ -43,6 +43,12 @@ return [
     // The Next.js portal. Password reset links point here (FR-01.3).
     'frontend' => ['url' => env('FRONTEND_URL', 'http://localhost:3000')],
 
+    // Licensing on a school's own computer (App\Services\ClockGuard). Off in the cloud.
+    'clock' => [
+        'guard' => (bool) env('CLOCK_GUARD', false),
+        'url' => env('CLOCK_URL', 'https://www.google.com/generate_204'),
+    ],
+
     'postmark' => ['token' => env('POSTMARK_TOKEN')],
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),

@@ -33,7 +33,8 @@ exist.
 
 After the last day of the school's licence (Pakistan time), a student or teacher with the right
 password gets `403` with code `licence_ended` and a message to show. Those already signed in
-get `401` with the same code from every route. Administrators are not stopped.
+get `401` with the same code from every route. On a school's own computer whose clock was turned
+back, the same two answers come with code `clock_wrong`. Administrators are not stopped.
 
 **There is no `POST /register`.** An account exists because an administrator
 made one, and for no other reason (`FR-01.6`).

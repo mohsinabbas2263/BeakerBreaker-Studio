@@ -41,6 +41,8 @@ done
 is "no table is stored unencrypted (SR-06)" "$(sql "SELECT COUNT(*) FROM information_schema.INNODB_TABLESPACES WHERE NAME LIKE 'beaker_breakers/%' AND ENCRYPTION='N'")" 0
 is "MySQL and Redis are not reachable from the network" "$(docker compose ps mysql redis --format '{{.Ports}}' | grep -c '\->')" 0
 is "no secrets file inside the image" "$(docker compose exec -T app sh -c 'ls .env 2>/dev/null | wc -l' | tr -d ' ')" 0
+CLOCK=$(docker compose exec -T app php artisan clock:check 2>&1)
+grep -q 'The clock is accepted' <<<"$CLOCK" && ok "the computer's clock is right, and is being watched" || bad "the clock: $CLOCK"
 
 echo "Backup and restore (SR-10)"
 if docker compose exec -T backup bash /usr/local/bin/backup.sh >/dev/null 2>&1; then

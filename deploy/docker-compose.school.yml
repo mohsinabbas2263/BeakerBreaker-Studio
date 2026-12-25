@@ -6,6 +6,7 @@
 # What differs from the cloud:
 #   proxy   signs its own certificate for the school's address
 #   web     also serves the web portal, which is on Firebase Hosting in the cloud
+#   app, queue, scheduler  notice when the computer's clock is turned back (licensing)
 #   backup  writes to a folder of the computer, and leaves the database key out of it
 
 services:
@@ -15,6 +16,14 @@ services:
       SCHOOL_IP: ${SCHOOL_IP:?run deploy/school/setup.sh}
     volumes:
       - ./Caddyfile.school:/etc/caddy/Caddyfile:ro
+
+  app:
+    environment: &clock
+      CLOCK_GUARD: "true"
+  queue:
+    environment: *clock
+  scheduler:
+    environment: *clock
 
   web:
     build:

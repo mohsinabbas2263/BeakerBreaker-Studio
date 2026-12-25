@@ -90,7 +90,9 @@ be loaded here).
 2. **More students than the licence allows.** Decided and built, 24 Dec 2026: after
    `licence_end` students and teachers are stopped, and the school is reminded of the date and
    of its number of students beforehand. Whether adding students must also **stop** at
-   `student_cap` is not decided; today it does not.
+   `student_cap` is not decided; today it does not. On a school's own
+   computer, turning the clock back is noticed too (25 Dec 2026, `App\Services\ClockGuard`),
+   though its owner can still change the program or the database.
 3. **Administrators have only a password**, no second step. They can see every student of
    their school.
 4. **Students' questions go to Google** when a Gemini key is set. Schools and parents should

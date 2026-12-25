@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
  * makes the portal and the phone app go to the sign-in page, where AuthController::login
  * gives the reason. Nothing is deleted: a new date in Schools opens everything again.
  *
+ * The same happens while the clock of a school's own computer is turned back (ClockGuard).
+ *
  * Administrators are not stopped, so the school can still read the notice and take its
  * reports and certificates (FR-10.5, FR-10.7).
  */
@@ -19,11 +21,8 @@ class EnsureLicence
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->stoppedByLicence()) {
-            return response()->json([
-                'code' => 'licence_ended',
-                'message' => $request->user()->school->licenceEndedMessage(),
-            ], 401);
+        if ($stopped = $request->user()?->stoppedBecause()) {
+            return response()->json($stopped, 401);
         }
 
         return $next($request);

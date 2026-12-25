@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ClockGuard;
 use App\Enums\UserRole;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -203,9 +204,24 @@ class User extends Authenticatable implements FilamentUser, HasName
         return (int) $this->safetyAttempts()->where('passed', true)->max('tier_number');
     }
 
-    /** Students and teachers of a school whose licence is over (EnsureLicence). */
-    public function stoppedByLicence(): bool
+    /**
+     * Why this student or teacher is stopped, or null: the clock of a school's own computer
+     * was turned back (ClockGuard), or the school's licence is over. Never an administrator.
+     *
+     * @return array{code: string, message: string}|null
+     */
+    public function stoppedBecause(): ?array
     {
-        return ! $this->isAdministrator() && (bool) $this->school?->licenceHasEnded();
+        if ($this->isAdministrator()) {
+            return null;
+        }
+
+        if (app(ClockGuard::class)->turnedBack()) {
+            return ['code' => 'clock_wrong', 'message' => ClockGuard::MESSAGE];
+        }
+
+        return $this->school?->licenceHasEnded()
+            ? ['code' => 'licence_ended', 'message' => $this->school->licenceEndedMessage()]
+            : null;
     }
 }

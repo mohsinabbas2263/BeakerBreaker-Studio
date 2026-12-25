@@ -36,6 +36,19 @@ Lab computers, teachers' laptops ──school network, HTTPS──► the school
 | Gemini answers, avatar voice, live push | off by default; the stored guidance is used (`NFR-06`) | on, with the keys |
 | The Android app | **not yet** (see the end) | yes |
 
+**Turning the clock back** does not bring an ended licence back. The server remembers the latest
+time it has seen. When the clock is more than a day behind that, students and teachers cannot
+sign in, and the panel tells the administrator to correct the date; then everything works again
+by itself. Once an hour it also asks the real time over the internet, if there is any: only the
+date in the answer of `google.com` is read, and nothing about the school is sent.
+
+- An empty clock battery can put the date back after a power cut. That also stops the school,
+  until the date is right.
+- If the date was once far **ahead** by mistake, correct it, connect the internet for a moment
+  and run `docker compose exec app php artisan clock:check` in `deploy/`.
+- Someone with full control of the computer can still get round this by changing the program or
+  the database. Keep it in the contract.
+
 ## 1. The computer
 
 - **Ubuntu 24.04**, 4 processor cores, 8 GB of memory, 100 GB free on an SSD. This is
@@ -163,6 +176,7 @@ Run on 24 Dec 2026 on a Linux test machine:
 | Check | Result |
 |---|---|
 | `setup.sh` from a clean copy, then `check.sh` | ✅ everything right |
+| Turning the clock back stops students and teachers, and a right clock lets them in again (25 Dec 2026) | ✅ in the automatic tests, not by changing a real computer's clock |
 | All containers restarted, with their internet access cut off | ✅ everything right |
 | In a browser: administrator, class import, codes, student sign-in, an experiment's first step, all teacher pages | ✅ no request left the server |
 | `setup.sh` a second time over live data | ✅ all accounts, settings and the certificate kept |
