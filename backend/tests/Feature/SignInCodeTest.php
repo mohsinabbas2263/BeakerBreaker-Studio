@@ -69,7 +69,7 @@ class SignInCodeTest extends TestCase
     }
 
     /** FR-01.4: codes cannot be guessed at any faster than passwords. */
-    public function test_wrong_codes_lock_the_address(): void
+    public function test_wrong_codes_lock_the_account(): void
     {
         $student = $this->enrolledStudent();
 

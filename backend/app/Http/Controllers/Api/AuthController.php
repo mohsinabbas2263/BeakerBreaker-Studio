@@ -37,7 +37,7 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:120'],
         ]);
 
-        // FR-01.4: five failures from an address inside fifteen minutes.
+        // FR-01.4: five failures on one account from one address inside fifteen minutes.
         $throttle = new LoginThrottle($request->ip(), $credentials['email']);
 
         if ($seconds = $throttle->blockedFor()) {

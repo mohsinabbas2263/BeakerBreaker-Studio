@@ -225,7 +225,7 @@ class NonNegotiableRulesTest extends TestCase
             ->assertJsonPath('code', 'tier_locked');
     }
 
-    /** FR-01.4: five failures from one address inside fifteen minutes. */
+    /** FR-01.4: five failures on one account from one address inside fifteen minutes. */
     public function test_login_locks_out_after_five_failed_attempts(): void
     {
         User::factory()->create([

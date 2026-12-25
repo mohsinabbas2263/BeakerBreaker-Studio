@@ -16,6 +16,10 @@ Priority: **M** mandatory, **D** desirable, **O** optional.
 | `FR-01.5` | The system shall permit only the Administrator to create, edit, suspend and delete user accounts, and shall retain a deleted account in a recoverable state for 30 days. | M |
 | `FR-01.6` | The system shall not provide any means by which a person may create an account without administrator action. | M |
 
+`FR-01.4` is built differently since 25 Dec 2026: the 5 failures count for one account from
+one address, so one student cannot lock out a school (`CLAUDE.md`, deviation 13). The wording
+above is the signed-off one, until the report is changed.
+
 ## Safety Certification
 
 | ID | Requirement | Priority |

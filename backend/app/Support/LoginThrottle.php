@@ -2,26 +2,31 @@
 
 namespace App\Support;
 
+use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * FR-01.4: an address is refused after 5 failed sign-ins within 15 minutes. One
- * counter for the portal, the app and the administrator panel.
+ * FR-01.4, as decided by Rabail on 25 Dec 2026 (CLAUDE.md deviation 13): after 5 failed
+ * sign-ins within 15 minutes, that one account is refused from that address. Everyone
+ * else goes on signing in: a whole school often shares one internet address. One set of
+ * counters for the portal, the app and the administrator panel.
  *
- * Signing in takes back only the failures made on that same account. It does not
- * clear the address: if it did, a student could guess a classmate's password four
- * times, sign in to their own account, and go on guessing without end.
+ * Two wider counters stand behind it:
+ *   - the account from any address, so it cannot be guessed at from many places;
+ *   - the address for all accounts together, so nobody can try one common password on
+ *     every student. High enough for several classes that mistype.
  *
- * A second counter follows the account itself, so one account cannot be guessed at
- * from many addresses either. It is wider, so that a classmate who types a wrong
- * password on purpose cannot easily lock somebody out.
+ * Signing in takes back only the failures made on that same account. Nobody can clear
+ * their guesses at a classmate's password by signing in to their own.
  */
 final class LoginThrottle
 {
-    public const MAX_PER_ADDRESS = 5;
+    public const MAX_PER_ACCOUNT_AND_ADDRESS = 5;
 
     public const MAX_PER_ACCOUNT = 20;
+
+    public const MAX_PER_ADDRESS = 100;
 
     public const DECAY_SECONDS = 900;
 
@@ -33,7 +38,10 @@ final class LoginThrottle
 
     public function __construct(?string $ip, string $email)
     {
-        $who = sha1(Str::lower(trim($email)));
+        // The account itself, not the text typed: MySQL finds "ali@x.pk" for "áli@x.pk" too,
+        // and every such spelling would otherwise bring five new guesses.
+        $id = User::where('email', $email)->value('id');
+        $who = $id ? "id-{$id}" : sha1(Str::lower(trim($email)));
 
         $this->address = "login:{$ip}";
         $this->account = "login-account:{$who}";
@@ -45,12 +53,14 @@ final class LoginThrottle
     {
         $wait = 0;
 
-        if (RateLimiter::tooManyAttempts($this->address, self::MAX_PER_ADDRESS)) {
-            $wait = RateLimiter::availableIn($this->address);
-        }
-
-        if (RateLimiter::tooManyAttempts($this->account, self::MAX_PER_ACCOUNT)) {
-            $wait = max($wait, RateLimiter::availableIn($this->account));
+        foreach ([
+            $this->both => self::MAX_PER_ACCOUNT_AND_ADDRESS,
+            $this->account => self::MAX_PER_ACCOUNT,
+            $this->address => self::MAX_PER_ADDRESS,
+        ] as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $wait = max($wait, RateLimiter::availableIn($key));
+            }
         }
 
         return $wait > 0 ? $wait : null;

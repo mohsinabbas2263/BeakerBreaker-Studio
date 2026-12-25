@@ -41,8 +41,8 @@ Lab computers, teachers' laptops ──school network, HTTPS──► the school
 - **Ubuntu 24.04**, 4 processor cores, 8 GB of memory, 100 GB free on an SSD. This is
   our estimate; how many students one such computer serves has **not been measured**.
 - **Not Windows with Docker Desktop.** There, every student appears to come from the same
-  address, so five wrong passwords by one student lock everyone out for 15 minutes
-  (`FR-01.4` counts by address).
+  address, so 100 wrong passwords in the whole school lock everyone out for 15
+  minutes, and the audit log cannot tell the computers apart.
 - A network cable rather than Wi-Fi, and a UPS, because of power cuts.
 - In a locked room. Whoever can take the computer away can take the data: the database is
   encrypted (`SR-06`), but the key is on the same disk. Choosing "Encrypt the new Ubuntu

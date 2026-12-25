@@ -35,7 +35,7 @@ One gap was found: a teacher moved to another school kept the old school's class
 
 | Found | Fix |
 |---|---|
-| Password guessing had no real limit: signing in to one's own account reset the counter (20 of 20 guesses got through) | Limits per address (5 in 15 minutes, `FR-01.4`) and per account (20) that only the account's own sign-in clears |
+| Password guessing had no real limit: signing in to one's own account reset the counter (20 of 20 guesses got through) | Limits that only the account's own sign-in clears. Since 25 Dec 2026, in 15 minutes: 5 for one account from one address (`FR-01.4`), 20 for one account from anywhere, 100 for one address |
 | Requests sent at the same moment gave an experiment's points 3 times (`FR-04.3`), several certificates for one student (`FR-02.8`), and lost safety points | Row locks, single-use attempts, a check again inside the lock |
 | Packages with published flaws, among them an admin panel authorisation bypass | Updated |
 | `backend/.env`, with every secret, was copied into the Docker image | `.dockerignore` |
@@ -82,10 +82,11 @@ be loaded here).
 
 **For you to decide**
 
-1. **Shared internet address.** In the cloud, a whole school usually shares one address, so
-   five wrong passwords lock out the school for 15 minutes. That is what `FR-01.4` says.
-   Counting per account and address together would solve it, but changes the requirement.
-   A school server does not have this problem.
+1. **Shared internet address.** Decided and built, 25 Dec 2026: five wrong passwords lock only
+   that account, not the whole school (`CLAUDE.md`, deviation 13). What is left: someone on the
+   school's network can still lock one classmate out for 15 minutes on purpose, or everyone
+   with 100 wrong tries. Without that last limit, one easy password could be tried on every
+   student.
 2. **More students than the licence allows.** Decided and built, 24 Dec 2026: after
    `licence_end` students and teachers are stopped, and the school is reminded of the date and
    of its number of students beforehand. Whether adding students must also **stop** at

@@ -143,11 +143,10 @@ docker run --rm -e DB_URL='<the empty database>' -e BACKUP_PASSPHRASE='<passphra
 ## 7. Check it
 
 - Sign in from a phone on mobile data, and finish one experiment.
-- Five wrong passwords lock the sign-in for 15 minutes (`FR-01.4`). Then try from another
-  network: that one must not be locked. If it is, everyone is being counted as one address.
+- Five wrong passwords lock that student for 15 minutes (`FR-01.4`). Another student on the same
+  Wi-Fi can still sign in, and so can the first one from another network. If the first one
+  cannot, all visitors are being counted as one address: stop, and find out why before using it.
 - `https://<project-ref>.supabase.co/rest/v1/users` shows no student.
-- **Phones on one school Wi-Fi share one address**, so one student's five wrong passwords stop
-  sign-ins for the whole class for 15 minutes. Open question in `docs/security-review.md`.
 
 ## Before each lesson
 

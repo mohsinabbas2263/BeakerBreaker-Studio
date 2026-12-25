@@ -15,7 +15,7 @@ Chapters 1 to 4 are written and signed off. Development started in October 2026.
 
 | Part | State |
 |---|---|
-| `backend/` | **Running, 315 tests passing** (SQLite; 305 on MySQL 8.4 and 309 on Postgres 17 on 24 Dec 2026). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
+| `backend/` | **Running, 318 tests passing** (SQLite and MySQL 8.4 on 25 Dec 2026; CI also runs them on Postgres 17). M1 foundation, licensing by board and class (Classes 9 to 12), M3 teacher features (class monitor, safety review, tasks with automatic states, broadcast) M4 readiness reports, M5 administrator side (school administrators limited to their school, `school:onboard`, welcome email, CSV import, certificate register and school report with CSV export, experiments on or off per class), and the game experiment engine with all 36 textbook experiments (Classes 9 to 12) seeded in it. |
 | `Beaker Breakers Studio (2)/` | A working **UI prototype**: vanilla HTML, CSS and JavaScript, 9 student screens, all data hardcoded in `data.js`. No auth, no teacher or admin screens, no backend. It is the visual source of truth, not the application. |
 | `web/` | **Student portal (M2), teacher screens (M3), readiness reports (M4) and AR mode (M6) built** in Next.js 15. AR has been checked in a desktop browser only, not yet on phones. |
 | `mobile/` | **Flutter student app built.** Android: built and run on an emulator (11 Nov 2026), not yet on a phone. iOS: same code; builds unsigned on Codemagic (`codemagic.yaml`, passed 13 Nov 2026); not yet installed on an iPhone; not published. See `mobile/README.md`. |
@@ -208,6 +208,12 @@ Record any further ones here, with the reason. These three are already decided:
     MySQL 8 and Redis 7; this option uses Postgres 17 and no Redis. `NFR-01`, `NFR-03` and
     `NFR-04` are **not met** there. The paid cloud set-up stays on MySQL and Redis. Never write
     SQL that only one of the two databases understands; CI runs the tests on Postgres too.
+13. **`FR-01.4` locks one account, not the whole address** (decided by Rabail, 25 Dec 2026).
+    The requirement refuses an address after 5 failed sign-ins in 15 minutes, and a whole
+    school often has one address, so one student could lock everybody out. Now 5 failures
+    lock that account from that address; 20 lock an account from everywhere, and 100 lock an
+    address for all accounts (`App\Support\LoginThrottle`). `FR-01.4` and UC-01's alternate
+    flow need this wording in the report, and the supervisor must be told.
 
 Not a deviation, but the report must match: UC-01 says a user signs in with "school
 identifier and password". The data dictionary has only `email`, and the code signs in

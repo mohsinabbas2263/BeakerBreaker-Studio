@@ -25,7 +25,8 @@ Answers the token, its expiry, the user, and `home`, which is the route the
 client should go to for that role (`FR-01.1`). The client follows `home` rather
 than deciding from the role string itself.
 
-Five failures from one address, or 20 on one account, inside fifteen minutes answers `429` with
+Inside fifteen minutes, five failures on one account from one address, 20 on one account from
+anywhere, or 100 from one address on any accounts answers `429` with
 `retry_after` in seconds (`FR-01.4`). Wrong email and wrong password give the
 same `422` message, so the endpoint cannot be used to discover which addresses
 exist.

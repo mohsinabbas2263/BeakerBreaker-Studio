@@ -20,6 +20,8 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use App\Support\LoginThrottle;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\AnswersAttempts;
 use Tests\Concerns\MakesLicensedStudents;
 use Tests\TestCase;
@@ -49,6 +51,54 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame(422, $this->tryLogin($victim->email, 'guess4'));
         $this->assertSame(429, $this->tryLogin($victim->email, 'guess5'));
+    }
+
+    /** A whole school often has one internet address: only the account guessed at is locked. */
+    public function test_one_students_wrong_passwords_do_not_lock_out_the_school(): void
+    {
+        $student = User::factory()->create();
+        $classmate = User::factory()->create();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->tryLogin($student->email, "wrong{$i}");
+        }
+
+        $this->assertSame(429, $this->tryLogin($student->email, 'password'));
+        $this->assertSame(200, $this->tryLogin($classmate->email, 'password'));
+
+        $this->travel(16)->minutes();
+        $this->assertSame(200, $this->tryLogin($student->email, 'password'));
+    }
+
+    /** One common password tried on every student: no account reaches five, the address does. */
+    public function test_one_address_cannot_try_a_password_on_every_account(): void
+    {
+        for ($i = 0; $i < 100; $i++) {
+            (new LoginThrottle('10.0.0.1', "student{$i}@school.test"))->failed();
+        }
+
+        $someone = User::factory()->create();
+        $this->assertSame(429, $this->tryLogin($someone->email, 'password'));
+        $this->assertSame(200, $this->tryLogin($someone->email, 'password', '10.0.0.2'));
+    }
+
+    /** MySQL finds an account by other spellings of its email. They all count as that account. */
+    public function test_another_spelling_of_the_email_brings_no_new_guesses(): void
+    {
+        $student = User::factory()->create(['email' => 'ali@school.test']);
+
+        foreach (['ali@school.test', 'ALI@school.test', 'áli@school.test'] as $spelling) {
+            if (User::where('email', $spelling)->value('id') !== $student->id) {
+                continue;   // this database does not find it, so it opens nothing
+            }
+            for ($i = 0; $i < 5; $i++) {
+                (new LoginThrottle('10.0.0.1', $spelling))->failed();
+            }
+            $this->assertSame(429, $this->tryLogin($spelling, 'password'));
+            $this->assertSame(429, $this->tryLogin('ali@school.test', 'password'));
+            RateLimiter::clear("login-both:10.0.0.1:id-{$student->id}");
+            RateLimiter::clear("login-account:id-{$student->id}");
+        }
     }
 
     public function test_a_student_who_mistypes_and_then_signs_in_leaves_no_failures_behind(): void

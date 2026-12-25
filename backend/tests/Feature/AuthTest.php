@@ -139,7 +139,7 @@ class AuthTest extends TestCase
 
     public function test_the_sixth_attempt_inside_15_minutes_is_refused(): void
     {
-        // FR-01.4, keyed by address as the team decided.
+        // FR-01.4, for this account from this address (deviation 13).
         $user = $this->account();
 
         foreach (range(1, 5) as $i) {
