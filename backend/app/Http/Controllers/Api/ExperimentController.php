@@ -6,6 +6,7 @@ use App\Models\Experiment;
 use App\Models\ExperimentSession;
 use App\Models\ExperimentStep;
 use App\Models\StepAction;
+use App\Rules\FiniteNumber;
 use App\Services\ExperimentAccessService;
 use App\Services\GuidanceService;
 use App\Services\AchievementService;
@@ -16,6 +17,7 @@ use App\Services\TaskProgressService;
 use App\Services\VoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class ExperimentController extends Controller
 {
@@ -205,6 +207,10 @@ class ExperimentController extends Controller
             return response()->json(['message' => 'This session is already finished.'], 422);
         }
 
+        if ($refusal = $this->closed($request, $session)) {
+            return $refusal;
+        }
+
         $step = ExperimentStep::findOrFail($validated['step_id']);
 
         abort_unless($step->experiment_id === $session->experiment_id, 422);
@@ -238,18 +244,25 @@ class ExperimentController extends Controller
             return response()->json(['message' => 'This session is already finished.'], 422);
         }
 
+        if ($refusal = $this->closed($request, $session)) {
+            return $refusal;
+        }
+
         abort_unless($step->experiment_id === $session->experiment_id, 422);
 
         if ($refusal = $this->outOfOrder($session, $step)) {
             return $refusal;
         }
 
-        $request->validate(array_merge([
+        $rules = self::actionRules($step->kind ?? 'confirm');
+        $request->validate([
             'action' => ['present', 'array'],
             'hinted' => ['sometimes', 'boolean'],
-        ], self::ACTION_RULES[$step->kind ?? 'confirm'] ?? []));
+        ] + Arr::prependKeysWith($rules, 'action.'));
 
-        $action = $request->input('action', []);
+        // SR-07: only the fields this kind of step asks for are judged and kept. The rest
+        // of the request is dropped, so a move cannot be used to fill the database.
+        $action = Arr::only($request->input('action', []), array_keys($rules));
         $previous = ($session->step_state['step_id'] ?? null) === $step->id ? $session->step_state : [];
 
         $verdict = $this->judge->judge($step, $action, $previous, fn (int $order) => $this->readingFrom($session, $order));
@@ -298,17 +311,35 @@ class ExperimentController extends Controller
     }
 
     /** What each kind must send (docs/experiment-engine.md, "action sent"). */
-    private const ACTION_RULES = [
-        'gear' => ['action.item' => ['required', 'string', 'max:40']],
-        'place' => ['action.item' => ['required', 'string', 'max:40'], 'action.zone' => ['required', 'string', 'max:40']],
-        'choose' => ['action.item' => ['required', 'string', 'max:40']],
-        'measure' => ['action.value' => ['required', 'numeric']],
-        'add_until' => ['action.stop_at' => ['required', 'numeric']],
-        'heat' => ['action.level' => ['required', 'string', 'max:20'], 'action.seconds' => ['required', 'integer', 'min:0', 'max:3600']],
-        'read' => ['action.value' => ['required', 'numeric']],
-        'observe' => ['action.option' => ['required', 'string', 'max:10']],
-        'confirm' => [],
-    ];
+    private static function actionRules(string $kind): array
+    {
+        $code = fn (int $max) => ['required', 'string', "max:{$max}"];
+        $number = ['required', 'numeric', new FiniteNumber];
+
+        return match ($kind) {
+            'gear', 'choose' => ['item' => $code(40)],
+            'place' => ['item' => $code(40), 'zone' => $code(40)],
+            'measure', 'read' => ['value' => $number],
+            'add_until' => ['stop_at' => $number],
+            'heat' => ['level' => $code(20), 'seconds' => ['required', 'integer', 'min:0', 'max:3600']],
+            'observe' => ['option' => $code(10)],
+            default => [],
+        };
+    }
+
+    /**
+     * FR-10.4 and licensing, for a run that is already open: an experiment turned off
+     * for the class stops at once, not only for students who have yet to open it.
+     */
+    private function closed(Request $request, ExperimentSession $session): ?JsonResponse
+    {
+        $licence = $this->access->licence($request->user(), $session->experiment);
+
+        return $licence['allowed'] ? null : response()->json([
+            'message' => $licence['reason'],
+            'code' => $licence['code'],
+        ], 403);
+    }
 
     /** FR-03.4: a step may not be worked on before the one in front of it is done. */
     private function outOfOrder(ExperimentSession $session, ExperimentStep $step): ?JsonResponse

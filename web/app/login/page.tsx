@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, type LoginResponse } from "@/lib/api";
+import { api, ApiError, type LoginResponse } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { beakySay } from "@/components/ui/Beaky";
 import Beaky from "@/components/ui/Beaky";
@@ -30,11 +30,13 @@ export default function LoginPage() {
       else if (res.user.role === "teacher")  router.replace("/teacher/dashboard");
       else                                    router.replace("/home");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Login failed";
-      if (msg.toLowerCase().includes("429") || msg.toLowerCase().includes("too many")) {
+      const status = err instanceof ApiError ? err.status : 0;
+      if (status === 429) {
         setError("Too many failed attempts. Please wait 15 minutes and try again.");
-      } else {
+      } else if (status === 422 || status === 401 || status === 403) {
         setError("Incorrect email or password. Please try again.");
+      } else {
+        setError("Could not reach the server. Check your connection and try again.");
       }
     } finally {
       setLoading(false);
@@ -114,7 +116,13 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="text-center text-xs text-muted font-700 mt-5">
+          {/* FR-01.3, UC-18: the way in for a school without email. */}
+          <Link href="/sign-in-code"
+                className="block text-center text-sm font-800 text-blue-d hover:underline mt-5">
+            I have a sign-in code
+          </Link>
+
+          <p className="text-center text-xs text-muted font-700 mt-3">
             Accounts are created by your school administrator.
           </p>
         </div>

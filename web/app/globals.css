@@ -1,4 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;600;700;800;900&display=swap");
+/* The fonts are part of the portal, not fetched from Google: a school server works with
+   no internet, and no student's address is sent to a third party. */
+@import "@fontsource/fredoka/400.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
+@import "@fontsource/nunito/900.css";
 
 @tailwind base;
 @tailwind components;

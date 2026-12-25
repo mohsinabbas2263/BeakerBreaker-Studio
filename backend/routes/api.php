@@ -33,8 +33,10 @@ Route::get('/voice/{hash}.mp3', [VoiceController::class, 'file'])
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password');
 
+Route::post('/sign-in-code', [AuthController::class, 'useSignInCode'])->middleware('throttle:sign-in-code');
+
 // SR-03: everything below requires a valid access token, and is rate limited per user.
-Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'licence', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
@@ -42,9 +44,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::middleware('role:student')->group(function () {
         Route::get('/safety/tiers', [SafetyController::class, 'index']);
         Route::post('/safety/tiers/{tier}/start', [SafetyController::class, 'start'])
-            ->whereNumber('tier');
+            ->where('tier', '[0-9]{1,2}');
         Route::post('/safety/tiers/{tier}/submit', [SafetyController::class, 'submit'])
-            ->whereNumber('tier');
+            ->where('tier', '[0-9]{1,2}');
         Route::get('/safety/certificate', [SafetyController::class, 'certificate']);
 
         Route::get('/experiments', [ExperimentController::class, 'index']);

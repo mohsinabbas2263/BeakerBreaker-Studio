@@ -43,10 +43,21 @@ return [
     // The Next.js portal. Password reset links point here (FR-01.3).
     'frontend' => ['url' => env('FRONTEND_URL', 'http://localhost:3000')],
 
+    // Licensing on a school's own computer (App\Services\ClockGuard). Off in the cloud.
+    'clock' => [
+        'guard' => (bool) env('CLOCK_GUARD', false),
+        'url' => env('CLOCK_URL', 'https://www.google.com/generate_204'),
+    ],
+
     'postmark' => ['token' => env('POSTMARK_TOKEN')],
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+
+    // Few trips to a Postgres database: its connection stays open between requests. For the free cloud server
+    // (docs/free-cloud.md), where opening an encrypted one each time used up the free
+    // plan's data. PHP undoes a transaction left open before it is used again.
+    'database' => ['persistent' => (bool) env('DB_PERSISTENT', false)],
 ];

@@ -22,6 +22,7 @@ Nineteen entities. MySQL 8. `PK` primary key, `FK` foreign key.
 | `task_assignments` | Task per student | assignment_id PK, task_id FK, user_id FK, state (`FR-09.5`), state_changed_at |
 | `notifications` | Delivered message | notification_id PK, user_id FK, notification_type (`FR-09.7`), body, created_at, read_at |
 | `fcm_tokens` | Device registration | token_id PK, user_id FK, device_token, platform, registered_at (`FR-09.6`) |
+| `server_clock` | Latest time a school's own server has seen, one row (`CLAUDE.md`, deviation 14) | id PK, latest_seen_at |
 | `audit_logs` | Permanent admin record | audit_id PK, actor_user_id FK, action_type, target_reference, occurred_at (`FR-10.8`) |
 
 The six readiness dimensions (`FR-08.1`) are: procedural_accuracy, safety_compliance,
