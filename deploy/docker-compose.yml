@@ -63,12 +63,18 @@ services:
   app:
     <<: *laravel
 
+  # nocopy, here and in scheduler: on the first start Docker fills the empty storage volume
+  # from the image. Only app may do that; three containers at once got in each other's way,
+  # and the server then sometimes did not start.
   queue:
     <<: *laravel
+    volumes: &storage_as_it_is
+      - { type: volume, source: storage, target: /var/www/html/storage, volume: { nocopy: true } }
     command: ["php", "artisan", "queue:work", "--sleep=1", "--tries=3", "--max-time=3600"]
 
   scheduler:
     <<: *laravel
+    volumes: *storage_as_it_is
     command: ["php", "artisan", "schedule:work"]
 
   mysql:
