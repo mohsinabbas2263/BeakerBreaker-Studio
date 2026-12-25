@@ -118,8 +118,9 @@ class LicenceEndTest extends TestCase
         User::factory()->create(['school_id' => $this->school->id]);
         $this->assertSame([['urgent' => false, 'text' => 'You have 9 active students. Your licence allows 10.']], $this->school->licenceReminders());
 
-        User::factory()->count(2)->create(['school_id' => $this->school->id]);
+        User::factory()->create(['school_id' => $this->school->id]);
         $this->assertTrue($this->school->licenceReminders()[0]['urgent']);
+        $this->assertStringContainsString('No more can be added', $this->school->licenceReminders()[0]['text']);
 
         $this->school->update(['student_cap' => 0]);   // 0 means no limit
         $this->assertSame([], $this->school->licenceReminders());

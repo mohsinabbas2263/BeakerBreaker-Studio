@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\UserRole;
+use App\Exceptions\StudentLimitReached;
 use App\Filament\AdminScope;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\AuditLog;
@@ -15,6 +16,7 @@ use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -128,6 +130,21 @@ class UserResource extends Resource
     }
 
     /**
+     * Saves in one transaction. At the licence's student limit nothing is saved, the form
+     * stays open and the administrator reads why (User::booted).
+     */
+    public static function withinLimit(\Closure $save): mixed
+    {
+        try {
+            return DB::transaction($save);
+        } catch (StudentLimitReached $e) {
+            Notification::make()->title('Student limit reached')->body($e->getMessage())->danger()->persistent()->send();
+
+            throw new Halt;
+        }
+    }
+
+    /**
      * Writes the form's class choice onto the student's profile. Every student
      * gets a profile, with or without a class.
      */
@@ -184,7 +201,8 @@ class UserResource extends Resource
                     ->using(function (User $record, array $data): User {
                         $data = self::forceSchool($data);
                         $classId = Arr::pull($data, 'class_id');
-                        return DB::transaction(function () use ($record, $data, $classId): User {
+
+                        return self::withinLimit(function () use ($record, $data, $classId): User {
                             $record->update($data);
                             self::syncStudentClass($record, $classId);
 
@@ -199,6 +217,7 @@ class UserResource extends Resource
                 Tables\Actions\DeleteAction::make()
                     ->after(fn (User $record) => AuditLog::record(auth()->id(), 'user.deleted', "user:{$record->id}")),
                 Tables\Actions\RestoreAction::make()
+                    ->using(fn (User $record) => self::withinLimit(fn () => $record->restore()))
                     ->after(fn (User $record) => AuditLog::record(auth()->id(), 'user.restored', "user:{$record->id}")),
             ])
             ->defaultSort('display_name');

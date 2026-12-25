@@ -95,6 +95,12 @@ class School extends Model
         return $this->users()->where('role', UserRole::Student)->where('status', 'active')->count();
     }
 
+    /** How many more students the licence allows; null when it sets no limit (0). */
+    public function placesLeft(): ?int
+    {
+        return $this->student_cap > 0 ? max(0, $this->student_cap - $this->studentCount()) : null;
+    }
+
     /**
      * What the school's administrators are told in advance: the end of the licence, from
      * 30 days before, and the number of students, from 90 percent of the allowed number.
@@ -123,8 +129,9 @@ class School extends Model
 
             if ($count >= $this->student_cap * 0.9) {
                 $reminders[] = [
-                    'urgent' => $count > $this->student_cap,
-                    'text' => "You have {$count} active students. Your licence allows {$this->student_cap}.",
+                    'urgent' => $count >= $this->student_cap,
+                    'text' => "You have {$count} active students. Your licence allows {$this->student_cap}."
+                        .($count >= $this->student_cap ? ' No more can be added until the licence is increased.' : ''),
                 ];
             }
         }

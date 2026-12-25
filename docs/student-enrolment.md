@@ -13,6 +13,10 @@ is how the system already works, so nothing had to be built. The options are kep
 | **A teacher** | **Cannot add anyone.** Teachers only see students of classes they are assigned to |
 | **A student** | Cannot make an account; there is no sign-up |
 
+Nobody can add students past the number in the school's licence (25 Dec 2026). The panel says
+"Student limit reached"; we then raise the number under Schools. Suspended and deleted students
+do not count, so a school can also free places itself.
+
 This follows `FR-01.5` ("only the Administrator" makes accounts), `FR-01.6` and `FR-10.1`.
 
 Every student needs their own email address as a sign-in name. It need not receive mail:

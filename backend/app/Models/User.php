@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use App\Services\ClockGuard;
 use App\Enums\UserRole;
+use App\Exceptions\StudentLimitReached;
+use App\Services\ClockGuard;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -50,6 +51,26 @@ class User extends Authenticatable implements FilamentUser, HasName
 
         static::deleted(fn (User $user) => $user->tokens()->delete());
 
+        // Licensing: a school at its student limit gets no more. Here, so that it holds for
+        // every way in: a new account, an import, one no longer suspended or deleted, a
+        // change of role or school. Saving a student who already has a place is not stopped.
+        static::saving(function (User $user) {
+            $has = $user->exists && self::takesPlace(
+                $user->getOriginal('role'), $user->getOriginal('status'), $user->getOriginal('deleted_at'),
+            ) && $user->getOriginal('school_id') === $user->school_id;
+
+            if ($has || $user->school_id === null || ! self::takesPlace($user->role, $user->status ?? 'active', $user->deleted_at)) {
+                return;
+            }
+
+            // Locked, so two administrators cannot both take the last place.
+            $school = School::whereKey($user->school_id)->lockForUpdate()->first();
+
+            if ($school?->placesLeft() === 0) {
+                throw new StudentLimitReached($school);
+            }
+        });
+
         // FR-09.1 and SR-04: a teacher who changes school, or stops being a teacher, loses
         // the classes of the old one at once; otherwise the old assignment would go on
         // opening that school's students to them. The same for a student's class.
@@ -69,6 +90,12 @@ class User extends Authenticatable implements FilamentUser, HasName
                 ))
                 ->update(['class_id' => null]);
         });
+    }
+
+    /** Counted by the licence: the same people as School::studentCount(). */
+    private static function takesPlace(mixed $role, ?string $status, mixed $deletedAt): bool
+    {
+        return $role === UserRole::Student && $status === 'active' && $deletedAt === null;
     }
 
     /**

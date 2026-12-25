@@ -15,7 +15,6 @@ use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -103,7 +102,7 @@ class ManageUsers extends ManageRecords
                         $data['password'] = Hash::make(Str::random(40));
                     }
 
-                    $record = DB::transaction(function () use ($data, $classId): User {
+                    $record = UserResource::withinLimit(function () use ($data, $classId): User {
                         $record = User::create($data);
                         UserResource::syncStudentClass($record, $classId);
 
