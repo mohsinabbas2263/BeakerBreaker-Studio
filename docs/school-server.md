@@ -43,7 +43,7 @@ by itself. Once an hour it also asks the real time over the internet, if there i
 date in the answer of `google.com` is read, and nothing about the school is sent.
 
 - An empty clock battery can put the date back after a power cut. That also stops the school,
-  until the date is right.
+  until the date is right. Part 2 makes the computer set its own time when it has internet.
 - If the date was once far **ahead** by mistake, correct it, connect the internet for a moment
   and run `docker compose exec app php artisan clock:check` in `deploy/`.
 - Someone with full control of the computer can still get round this by changing the program or
@@ -73,6 +73,30 @@ sudo hostnamectl set-hostname beaker   # makes the name beaker.local work on the
 
 **Give it a fixed address.** In the school's router, reserve one address for this computer
 (often called "DHCP reservation"), for example `192.168.1.10`.
+
+**Let the computer set its own time.** A wrong date stops students and teachers (see above).
+
+```bash
+sudo timedatectl set-timezone Asia/Karachi
+sudo timedatectl set-ntp true          # sets the time from the internet
+timedatectl                            # look for: System clock synchronized: yes, NTP service: active
+```
+
+If it answers "NTP not supported", run `sudo apt install -y systemd-timesyncd` and try again.
+From then on the clock corrects itself whenever the computer has internet, also after an empty
+clock battery. It can stay `no` for a minute, or for good if the school's router blocks time
+servers (UDP port 123).
+
+Without internet the time cannot correct itself. Then set it by hand:
+
+```bash
+sudo timedatectl set-ntp false
+sudo timedatectl set-time "2026-12-25 10:30:00"   # today's date and time
+sudo timedatectl set-ntp true
+```
+
+If the date is wrong again after every power cut, the battery on the computer's main board is
+empty: replace it.
 
 Do not open any port for it on the router. It is for the school's network only.
 
