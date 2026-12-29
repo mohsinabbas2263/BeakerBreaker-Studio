@@ -52,3 +52,7 @@ desktop.ini
 /books/
 /*taleem360*.pdf
 /Chemistry_Experiments_Compilation.txt
+
+# ---- a school server: its certificate and its backups ----
+deploy/school/*.crt
+deploy/backups/

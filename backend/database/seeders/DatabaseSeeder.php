@@ -12,7 +12,12 @@ class DatabaseSeeder extends Seeder
             SafetyTierQuestionSeeder::class,
             ExperimentSeeder::class,
             GameExperimentSeeder::class,   // after ExperimentSeeder's textbook filter
-            DemoSchoolSeeder::class,
         ]);
+
+        // The demo accounts all have the password "password", and one of them is a team
+        // administrator. They never reach a server with real students on it.
+        if (! app()->isProduction()) {
+            $this->call(DemoSchoolSeeder::class);
+        }
     }
 }

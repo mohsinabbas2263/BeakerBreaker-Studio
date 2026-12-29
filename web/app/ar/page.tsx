@@ -35,6 +35,8 @@ import GameStep from "@/components/game/GameStep";
 import Console, { ItemList } from "@/components/lab3d/Console";
 import { sound } from "@/components/lab3d/sound";
 import { useBench } from "@/components/lab3d/useBench";
+import GuidanceAnswer from "@/components/game/GuidanceAnswer";
+import VoiceButton from "@/components/game/VoiceButton";
 import Confetti from "@/components/ui/Confetti";
 import { Bone, LabSkeleton, Loading } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -43,7 +45,7 @@ import { arCaption } from "@/lib/arScenes";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
 import { fetcher } from "@/lib/fetcher";
-import { useGameRunner } from "@/lib/useGameRunner";
+import { KEEP_GOING_LINE, useGameRunner } from "@/lib/useGameRunner";
 
 type Phase = "selector" | "starting" | "scanning" | "live" | "simulation";
 type FallbackReason = "unsupported" | "permission_denied" | "no_surface";
@@ -453,7 +455,8 @@ function ArPageInner() {
                 </div>
                 <div className={`flex items-start gap-2.5 rounded-2xl border-2 p-2.5 transition-colors ${tone}`} aria-live="polite">
                   <Image key={runner.moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={34} height={34} className="rounded-full object-cover w-[34px] h-[34px] flex-shrink-0" />
-                  <p className="font-700 text-[14px] leading-snug pt-1">{runner.line}</p>
+                  <p className="flex-1 font-700 text-[14px] leading-snug pt-1">{runner.line}</p>
+                  {runner.detail?.features?.voice && runner.line && runner.line !== KEEP_GOING_LINE && <VoiceButton stepId={current.id} text={runner.line} />}
                 </div>
 
                 {no3d
@@ -472,12 +475,7 @@ function ArPageInner() {
                              className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-blue/25 bg-sky text-sm font-700 text-ink placeholder:text-sub focus:outline-none focus:border-blue-d" />
                       <button type="submit" disabled={runner.asking || !runner.question.trim()} className="px-4 rounded-xl bg-[#0277bd] text-white text-sm font-800 disabled:opacity-40">{runner.asking ? "…" : "Ask"}</button>
                     </form>
-                    {runner.answer && (
-                      <div className="mt-2 rounded-2xl bg-sky p-3">
-                        <p className="text-[12px] font-800 text-sub">{runner.answer.source === "ai" ? "AI guide" : "The AI guide is not available, so here are the lab notes for this step"}</p>
-                        <p className="text-sm font-600 mt-1 leading-relaxed">{runner.answer.text}</p>
-                      </div>
-                    )}
+                    {runner.answer && <GuidanceAnswer answer={runner.answer} className="mt-2" />}
                   </div>
                 )}
               </div>

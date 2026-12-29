@@ -2,6 +2,10 @@
 # NFR-10: the backend suite carries the coverage tests; NFR-06: it runs with no Gemini key.
 name: CI
 
+# The jobs only read the code; the token they are given can do nothing else.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -30,6 +34,38 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
+  # The free cloud server keeps its data in Postgres (docs/free-cloud.md). The same tests
+  # run there, with row level security, then the real container starts, and a backup of
+  # its database is made and restored.
+  free-cloud:
+    name: Free cloud server (Postgres, Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci-only }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, zip, pdo_pgsql, pdo_sqlite, sqlite3, bcmath, gd
+          coverage: none
+      - name: Backend tests on Postgres
+        working-directory: backend
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          cp .env.example .env && php artisan key:generate
+          sed -i 's/<env name="DB_CONNECTION" value="sqlite"/<env name="DB_CONNECTION" value="pgsql"/;s/<env name="DB_DATABASE" value=":memory:"/<env name="DB_DATABASE" value="postgres"/' phpunit.xml
+          grep -q 'value="pgsql"' phpunit.xml
+          DB_HOST=127.0.0.1 DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD=ci-only DB_PERSISTENT=true php artisan test
+          git checkout phpunit.xml
+      - name: Start the container as Render does, and check it
+        run: bash deploy/free/check.sh "postgresql://postgres:ci-only@127.0.0.1:5432"
+
   web:
     name: Web build (Next.js)
     runs-on: ubuntu-latest
@@ -49,3 +85,22 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx next build
+
+  # Builds the production images and starts a school's server the way a school does
+  # (docs/school-server.md), then checks pages, HTTPS, encryption and a restored backup.
+  # The cloud server runs the same containers, so this covers docs/deploy.md too.
+  school-server:
+    name: School server (Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up
+        run: bash deploy/school/setup.sh --ip "$(hostname -I | awk '{print $1}')"
+      - name: Check
+        run: bash deploy/school/check.sh
+      - name: Set up again, as an update does
+        run: bash deploy/school/setup.sh && bash deploy/school/check.sh
+      - name: Logs
+        if: failure()
+        run: cd deploy && docker compose ps -a && docker compose logs --tail 60

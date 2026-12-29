@@ -115,6 +115,59 @@ class CertificationAndRewardsTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_a_failed_tier_names_the_wrong_questions_but_not_the_answers(): void
+    {
+        // UI test report, 30 Nov 2026, bug 6. FR-02.4: the bank is drawn from again,
+        // so the right options and the explanations stay on the server.
+        SafetyTierQuestion::factory()->count(10)->create();
+        $wrong = [];
+
+        $response = $this->answerSafetyTier(1, function (SafetyTierQuestion $q) use (&$wrong) {
+            if (count($wrong) < 4) {
+                $wrong[] = $q->id;
+
+                return ($q->correct_option + 1) % count($q->options);
+            }
+
+            return $q->correct_option;
+        });
+
+        $response->assertOk()->assertJsonPath('passed', false)->assertJsonPath('score', 60);
+        $this->assertEqualsCanonicalizing($wrong, $response->json('wrong_question_ids'));
+        $this->assertStringNotContainsString('correct_option', $response->getContent());
+        $this->assertStringNotContainsString('explanation', $response->getContent());
+    }
+
+    public function test_an_unanswered_question_counts_as_wrong(): void
+    {
+        SafetyTierQuestion::factory()->count(10)->create();
+        $skipped = null;
+
+        $response = $this->answerSafetyTier(1, function (SafetyTierQuestion $q) use (&$skipped) {
+            if ($skipped === null) {
+                $skipped = $q->id;
+
+                return null;
+            }
+
+            return ($q->correct_option + 1) % count($q->options);
+        });
+
+        $response->assertOk()->assertJsonPath('passed', false);
+        $this->assertCount(10, $response->json('wrong_question_ids'));
+        $this->assertContains($skipped, $response->json('wrong_question_ids'));
+    }
+
+    public function test_a_passed_tier_lists_no_wrong_questions(): void
+    {
+        SafetyTierQuestion::factory()->count(10)->create();
+
+        $this->answerSafetyTier(1)
+            ->assertOk()
+            ->assertJsonPath('passed', true)
+            ->assertJsonPath('wrong_question_ids', []);
+    }
+
     public function test_a_below_80_tier_score_blocks_the_certificate(): void
     {
         // FR-02.8

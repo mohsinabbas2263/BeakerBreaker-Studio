@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -29,7 +29,7 @@ class PasswordResetTest extends TestCase
 
         $this->postJson('/api/forgot-password', ['email' => 'sana@school.test'])->assertOk();
 
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use ($user) {
+        Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $n) use ($user) {
             $url = $n->toMail($user)->actionUrl;
 
             return str_starts_with($url, 'https://portal.test/reset-password?token=')
@@ -47,7 +47,7 @@ class PasswordResetTest extends TestCase
         $a->assertOk();
         $b->assertOk();
         $this->assertSame($a->json('message'), $b->json('message'));
-        Notification::assertSentTimes(ResetPassword::class, 1);
+        Notification::assertSentTimes(ResetPasswordNotification::class, 1);
     }
 
     public function test_the_link_sets_a_new_password_once_and_signs_out_everywhere(): void
@@ -101,7 +101,7 @@ class PasswordResetTest extends TestCase
         $this->postJson('/api/forgot-password', ['email' => $user->email])->assertOk();
 
         $token = null;
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use (&$token) {
+        Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $n) use (&$token) {
             $token = $n->token;
 
             return true;

@@ -6,6 +6,11 @@
  * Polls GET /notifications every 30 seconds. When a new unread notification
  * arrives (unread_count increases), fires a browser Notification if permission
  * is granted — delivering the alert within 30 s of the backend write.
+ *
+ * Every page mounts its own Shell, so the bell mounts again on each navigation.
+ * dedupingInterval stops that from refetching when the last answer is under 15 s
+ * old. The gap between fetches stays under 30 s whether the student is moving
+ * between pages or sitting still, well inside FR-09.6's 60 seconds.
  */
 
 import { useEffect, useRef } from "react";
@@ -25,7 +30,7 @@ export default function NotificationBell({ inline = false }: { inline?: boolean 
   const { data } = useSWR<NotificationsResponse>(
     "/notifications",
     fetcher<NotificationsResponse>,
-    { refreshInterval: 30_000 }
+    { refreshInterval: 30_000, dedupingInterval: 15_000 }
   );
 
   const unread   = data?.unread_count ?? 0;

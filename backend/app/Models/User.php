@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Exceptions\StudentLimitReached;
+use App\Services\ClockGuard;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -48,6 +50,61 @@ class User extends Authenticatable implements FilamentUser, HasName
         });
 
         static::deleted(fn (User $user) => $user->tokens()->delete());
+
+        // Licensing: a school at its student limit gets no more. Here, so that it holds for
+        // every way in: a new account, an import, one no longer suspended or deleted, a
+        // change of role or school. Saving a student who already has a place is not stopped.
+        static::saving(function (User $user) {
+            $has = $user->exists && self::takesPlace(
+                $user->getOriginal('role'), $user->getOriginal('status'), $user->getOriginal('deleted_at'),
+            ) && $user->getOriginal('school_id') === $user->school_id;
+
+            if ($has || $user->school_id === null || ! self::takesPlace($user->role, $user->status ?? 'active', $user->deleted_at)) {
+                return;
+            }
+
+            // Locked, so two administrators cannot both take the last place.
+            $school = School::whereKey($user->school_id)->lockForUpdate()->first();
+
+            if ($school?->placesLeft() === 0) {
+                throw new StudentLimitReached($school);
+            }
+        });
+
+        // FR-09.1 and SR-04: a teacher who changes school, or stops being a teacher, loses
+        // the classes of the old one at once; otherwise the old assignment would go on
+        // opening that school's students to them. The same for a student's class.
+        static::updated(function (User $user) {
+            if (! $user->wasChanged(['school_id', 'role'])) {
+                return;
+            }
+
+            $keep = $user->isTeacher()
+                ? SchoolClass::where('school_id', $user->school_id)->pluck('id')
+                : collect();
+            $user->taughtClasses()->detach($user->taughtClasses()->pluck('classes.id')->diff($keep));
+
+            $user->profile()
+                ->when($user->isStudent(), fn ($q) => $q->whereDoesntHave(
+                    'schoolClass', fn ($c) => $c->where('school_id', $user->school_id)
+                ))
+                ->update(['class_id' => null]);
+        });
+    }
+
+    /** Counted by the licence: the same people as School::studentCount(). */
+    private static function takesPlace(mixed $role, ?string $status, mixed $deletedAt): bool
+    {
+        return $role === UserRole::Student && $status === 'active' && $deletedAt === null;
+    }
+
+    /**
+     * FR-01.3. Queued: sending the mail inside the request would take longer for an
+     * address that has an account than for one that has not, and say which is which.
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
     }
 
     protected function casts(): array
@@ -172,5 +229,26 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function highestSafetyTierPassed(): int
     {
         return (int) $this->safetyAttempts()->where('passed', true)->max('tier_number');
+    }
+
+    /**
+     * Why this student or teacher is stopped, or null: the clock of a school's own computer
+     * was turned back (ClockGuard), or the school's licence is over. Never an administrator.
+     *
+     * @return array{code: string, message: string}|null
+     */
+    public function stoppedBecause(): ?array
+    {
+        if ($this->isAdministrator()) {
+            return null;
+        }
+
+        if (app(ClockGuard::class)->turnedBack()) {
+            return ['code' => 'clock_wrong', 'message' => ClockGuard::MESSAGE];
+        }
+
+        return $this->school?->licenceHasEnded()
+            ? ['code' => 'licence_ended', 'message' => $this->school->licenceEndedMessage()]
+            : null;
     }
 }

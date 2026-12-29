@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api/api.dart';
+import 'push.dart';
 
 /// Who is signed in. FR-01.6: there is no sign-up here; accounts are made by the
 /// school's administrator, and this app only signs in with them.
@@ -26,6 +27,7 @@ class Auth extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
+    if (signedIn) Push.start(); // FR-09.6
   }
 
   /// FR-01.2: the server decides the role. The mobile app is for students
@@ -44,6 +46,7 @@ class Auth extends ChangeNotifier {
     await api.saveToken(res['token'] as String);
     user = u;
     notifyListeners();
+    Push.start(); // FR-09.6
   }
 
   Future<void> refresh() async {
@@ -59,6 +62,7 @@ class Auth extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await Push.stop();
     try {
       await api.post('/logout');
     } catch (_) {}

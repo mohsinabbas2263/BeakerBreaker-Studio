@@ -1,0 +1,35 @@
+# The daily backup of the free cloud server (SR-10, docs/free-cloud.md, step 6).
+#
+# This file does nothing here. Copy it to .github/workflows/backup.yml in a separate,
+# PRIVATE repository, with backup.sh beside it at the top. Never use it in a public
+# repository: anyone could download the files. Two secrets are needed there: DB_URL and
+# BACKUP_PASSPHRASE.
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 21 * * *"   # 2:17 at night in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    container: postgres:17
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq openssl
+      - run: bash backup.sh save out
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beaker-backup
+          path: out/
+          retention-days: 31
+          if-no-files-found: error

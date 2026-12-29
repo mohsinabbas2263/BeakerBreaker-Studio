@@ -184,3 +184,8 @@ The school administrator then adds teachers and students in the panel, one at a
 time or from a CSV file (Import students: `name,email,class`, up to 500 rows; one
 bad row and nothing is created). An account made without a typed password is
 emailed the same kind of link, so no administrator ever knows a student's password.
+
+Where the server sends no email, **Users → Sign-in codes** gives a file with one code per
+student of a class who has not signed in yet, and each row has **Sign-in code** for one
+person. The student types it at `/sign-in-code` and chooses a password. Who should enter the
+students is an open question: `docs/student-enrolment.md`.

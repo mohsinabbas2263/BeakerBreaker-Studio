@@ -1,15 +1,17 @@
 "use client";
 
 import { QuizSkeleton } from "@/components/ui/Skeleton";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams, useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Shell from "@/components/layout/Shell";
 import Confetti from "@/components/ui/Confetti";
 import { beakySay } from "@/components/ui/Beaky";
 import { useToast } from "@/components/ui/Toast";
-import { api, ApiError, type Badge, type User } from "@/lib/api";
+import { api, ApiError, type Badge } from "@/lib/api";
+import { refreshStoredUser } from "@/lib/auth";
 import { announceBadges } from "@/lib/celebrate";
+import { useExperimentId } from "@/lib/useExperimentId";
 
 /**
  * wf_S05, the knowledge quiz.
@@ -48,9 +50,27 @@ interface QuizSubmitResult {
   badges_awarded?: Badge[];
 }
 
+function Loading() {
+  return (
+    <Shell>
+      <QuizSkeleton />
+    </Shell>
+  );
+}
+
+// useSearchParams needs a Suspense boundary when the page is built ahead of time,
+// as it is for the static export on Firebase Hosting.
 export default function QuizPage() {
-  // Next 15: a page's params arrive as a Promise; the hook reads them directly.
-  const { id } = useParams<{ id: string }>();
+  return (
+    <Suspense fallback={<Loading />}>
+      <Quiz />
+    </Suspense>
+  );
+}
+
+function Quiz() {
+  // null for a moment on Firebase Hosting, until the id is read from the address.
+  const id = useExperimentId();
   const sessionParam = useSearchParams().get("session");
   const toast = useToast();
 
@@ -61,6 +81,7 @@ export default function QuizPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
+    if (!id) return;
     setQuiz(null);
     setAnswers({});
     setResult(null);
@@ -90,7 +111,7 @@ export default function QuizPage() {
 
       if (res.points_awarded > 0) {
         beakySay(`+${res.points_awarded} XP! You're a real chemist! ⭐`);
-        refreshStoredUser();
+        refreshStoredUser({ force: true });   // Home, the sidebar and Profile show the new XP
       } else if (res.passed) {
         beakySay("Passed again! Practice makes perfect. 💪");
       } else {
@@ -115,13 +136,7 @@ export default function QuizPage() {
     );
   }
 
-  if (!quiz) {
-    return (
-      <Shell>
-        <QuizSkeleton />
-      </Shell>
-    );
-  }
+  if (!quiz) return <Loading />;
 
   const answered = Object.keys(answers).length;
   const total = quiz.questions.length;
@@ -238,12 +253,4 @@ export default function QuizPage() {
       </div>
     </Shell>
   );
-}
-
-/** Keep the sidebar's XP in step after an award. */
-async function refreshStoredUser() {
-  try {
-    const me = await api.get<{ user: User }>("/me");
-    localStorage.setItem("bb_user", JSON.stringify(me.user));
-  } catch { /* the next sign in refreshes it anyway */ }
 }

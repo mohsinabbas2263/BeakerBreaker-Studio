@@ -15,6 +15,11 @@ use Throwable;
  * The pre-authored line in experiment_steps is not a degraded mode that
  * someone has to remember to build. It is the default this class falls back to
  * on an empty key, a timeout, an error, or a refusal.
+ *
+ * Every fall back is logged with its reason, so a missing key or a refused
+ * model shows up in storage/logs instead of looking like a working AI that
+ * only ever repeats the lab notes. A fall back is never cached: the next
+ * request tries the AI again.
  */
 class GuidanceService
 {
@@ -23,12 +28,22 @@ class GuidanceService
     public function forStep(ExperimentStep $step, ?string $studentQuestion = null): array
     {
         if ($studentQuestion === null) {
-            // The step opener is identical for every student, so it caches well.
-            return Cache::remember(
-                "guidance:step:{$step->id}",
-                now()->addDay(),
-                fn () => $this->fromAiOrFallback($step, null)
-            );
+            // The step opener is identical for every student, so it caches well,
+            // but only an AI answer is kept: a cached fall back would hide the AI
+            // for a whole day after one slow response.
+            $key = "guidance:step:{$step->id}";
+
+            if (is_array($cached = Cache::get($key))) {
+                return $cached;
+            }
+
+            $result = $this->fromAiOrFallback($step, null);
+
+            if ($result['source'] === 'ai') {
+                Cache::put($key, $result, now()->addDay());
+            }
+
+            return $result;
         }
 
         return $this->fromAiOrFallback($step, $studentQuestion);
@@ -39,7 +54,7 @@ class GuidanceService
         $key = config('services.gemini.key');
 
         if (blank($key)) {
-            return $this->fallback($step, 'no_key');
+            return $this->fallback($step, 'no_key', ['hint' => 'GEMINI_API_KEY is not set in .env']);
         }
 
         try {
@@ -57,19 +72,30 @@ class GuidanceService
                 return ['text' => trim($text), 'source' => 'ai'];
             }
 
-            return $this->fallback($step, 'empty_response');
-        } catch (Throwable $e) {
-            Log::warning('Guidance fell back to pre-authored text (NFR-06).', [
-                'step_id' => $step->id,
-                'reason' => $e->getMessage(),
+            // A refused key, an unknown model or a blocked answer. Google's error
+            // message says which; the key is masked in case it is ever echoed.
+            return $this->fallback($step, 'empty_response', [
+                'status' => $response->status(),
+                'error' => $this->masked((string) data_get($response->json(), 'error.message', ''), $key),
             ]);
-
-            return $this->fallback($step, 'exception');
+        } catch (Throwable $e) {
+            return $this->fallback($step, 'exception', ['error' => $this->masked($e->getMessage(), $key)]);
         }
     }
 
-    protected function fallback(ExperimentStep $step, string $reason): array
+    /** A provider credential never reaches a log line. */
+    protected function masked(string $message, string $key): string
     {
+        return mb_substr(str_replace($key, '[key]', $message), 0, 300);
+    }
+
+    protected function fallback(ExperimentStep $step, string $reason, array $context = []): array
+    {
+        Log::warning('Guidance fell back to pre-authored text (NFR-06).', [
+            'step_id' => $step->id,
+            'reason' => $reason,
+        ] + $context);
+
         return [
             'text' => $step->preauthored_guidance,
             'source' => 'preauthored',

@@ -4,17 +4,20 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
 import Console from "@/components/lab3d/Console";
 import { sound } from "@/components/lab3d/sound";
 import { useBench } from "@/components/lab3d/useBench";
+import GuidanceAnswer from "@/components/game/GuidanceAnswer";
+import VoiceButton from "@/components/game/VoiceButton";
 import Confetti from "@/components/ui/Confetti";
 import { LabSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
-import { useGameRunner } from "@/lib/useGameRunner";
+import { KEEP_GOING_LINE, useGameRunner } from "@/lib/useGameRunner";
+import { useExperimentId } from "@/lib/useExperimentId";
 
 // three.js is large, so only this page and AR mode load it.
 const LabView = dynamic(() => import("@/components/lab3d/LabView"), { ssr: false });
@@ -32,8 +35,9 @@ const VIEW_KEY = "bb_lab_view";
  * NFR-11   "Simple view" keeps the plain controls for a device that cannot draw 3D.
  */
 export default function ExperimentRunnerPage() {
-  // Next 15: a page's params arrive as a Promise; the hook reads them directly.
-  const { id } = useParams<{ id: string }>();
+  // null for a moment on Firebase Hosting, until the id is read from the address;
+  // useGameRunner waits for it.
+  const id = useExperimentId();
   const router = useRouter();
   const { user, loading } = useAuth();
   const [simple, setSimple] = useState(false);
@@ -146,7 +150,8 @@ export default function ExperimentRunnerPage() {
 
         <div className={`mt-3 flex items-start gap-2.5 rounded-2xl border-2 p-2.5 transition-colors ${tone}`} aria-live="polite">
           <Image key={moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={36} height={36} className="rounded-full object-cover w-9 h-9 flex-shrink-0" />
-          <p className="text-[14px] leading-snug font-700 pt-1">{line}</p>
+          <p className="flex-1 text-[14px] leading-snug font-700 pt-1">{line}</p>
+          {detail.features?.voice && line && line !== KEEP_GOING_LINE && <VoiceButton stepId={current.id} text={line} />}
         </div>
 
         <div className="mt-3.5">
@@ -167,12 +172,7 @@ export default function ExperimentRunnerPage() {
                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-blue/25 bg-sky text-sm font-700 text-ink placeholder:text-sub focus:outline-none focus:border-blue-d" />
               <button type="submit" disabled={runner.asking || !runner.question.trim()} className="px-4 rounded-xl bg-[#0277bd] text-white text-sm font-800 disabled:opacity-40">{runner.asking ? "…" : "Ask"}</button>
             </form>
-            {runner.answer && (
-              <div className="mt-2 rounded-2xl bg-sky p-3">
-                <p className="text-[12px] font-800 text-sub">{runner.answer.source === "ai" ? "AI guide" : "The AI guide is not available, so here are the lab notes for this step"}</p>
-                <p className="mt-1 text-sm font-600 leading-relaxed">{runner.answer.text}</p>
-              </div>
-            )}
+            {runner.answer && <GuidanceAnswer answer={runner.answer} className="mt-2" />}
           </div>
         )}
       </div>

@@ -3,16 +3,20 @@
 namespace App\Filament\Resources;
 
 use App\Enums\UserRole;
+use App\Exceptions\StudentLimitReached;
 use App\Filament\AdminScope;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\AuditLog;
 use App\Models\SchoolClass;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\SignInCodeService;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -86,7 +90,7 @@ class UserResource extends Resource
                 ->dehydrated(fn (?string $state) => filled($state))
                 ->minLength(8)
                 ->helperText(fn (string $operation) => $operation === 'create'
-                    ? 'Leave blank to email them a link where they choose their own password. Type one only for someone who cannot receive email.'
+                    ? 'Leave blank to email them a link where they choose their own password. For someone with no email, leave it blank too and give them a sign-in code from the list.'
                     : 'Leave blank to keep the current password.'),
 
             Forms\Components\Select::make('status')
@@ -123,6 +127,21 @@ class UserResource extends Resource
         }
 
         return $data;
+    }
+
+    /**
+     * Saves in one transaction. At the licence's student limit nothing is saved, the form
+     * stays open and the administrator reads why (User::booted).
+     */
+    public static function withinLimit(\Closure $save): mixed
+    {
+        try {
+            return DB::transaction($save);
+        } catch (StudentLimitReached $e) {
+            Notification::make()->title('Student limit reached')->body($e->getMessage())->danger()->persistent()->send();
+
+            throw new Halt;
+        }
     }
 
     /**
@@ -182,7 +201,8 @@ class UserResource extends Resource
                     ->using(function (User $record, array $data): User {
                         $data = self::forceSchool($data);
                         $classId = Arr::pull($data, 'class_id');
-                        return DB::transaction(function () use ($record, $data, $classId): User {
+
+                        return self::withinLimit(function () use ($record, $data, $classId): User {
                             $record->update($data);
                             self::syncStudentClass($record, $classId);
 
@@ -192,13 +212,43 @@ class UserResource extends Resource
                             return $record;
                         });
                     }),
+                self::signInCodeAction(),
                 // FR-01.5: deletion is a soft delete, recoverable for 30 days.
                 Tables\Actions\DeleteAction::make()
                     ->after(fn (User $record) => AuditLog::record(auth()->id(), 'user.deleted', "user:{$record->id}")),
                 Tables\Actions\RestoreAction::make()
+                    ->using(fn (User $record) => self::withinLimit(fn () => $record->restore()))
                     ->after(fn (User $record) => AuditLog::record(auth()->id(), 'user.restored', "user:{$record->id}")),
             ])
             ->defaultSort('display_name');
+    }
+
+    /**
+     * For someone with no email, or who forgot their password where none can be sent:
+     * a code to choose a new one. The administrator never sees the password itself.
+     */
+    public static function signInCodeAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('signInCode')
+            ->label('Sign-in code')
+            ->icon('heroicon-o-key')
+            ->visible(fn (User $record) => $record->isActive() && ! $record->trashed() && $record->id !== auth()->id())
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $record) => "A sign-in code for {$record->display_name}")
+            ->modalDescription('Whoever has this code can choose a new password for the account. Give it to them in person. It works once.')
+            ->modalSubmitActionLabel('Show the code')
+            ->action(function (User $record): void {
+                $codes = app(SignInCodeService::class);
+
+                AuditLog::record(auth()->id(), 'user.sign_in_code', "user:{$record->id}", [], request()->ip());
+
+                Notification::make()
+                    ->title($codes->codeFor($record))
+                    ->body("For {$record->email}. Portal: Sign in, then \"I have a sign-in code\". Works until {$codes->validUntil()->format('j M Y')}.")
+                    ->success()
+                    ->persistent()
+                    ->send();
+            });
     }
 
     public static function getEloquentQuery(): Builder

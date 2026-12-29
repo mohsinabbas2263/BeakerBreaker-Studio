@@ -41,6 +41,9 @@ class SchoolClassResource extends Resource
                 ->searchable()
                 ->preload()
                 ->live()
+                // SR-04: a class stays in its school. Moving it would take its students'
+                // records to the other school's teachers.
+                ->disabledOn('edit')
                 ->visible(fn () => AdminScope::isTeam()),
 
             Forms\Components\TextInput::make('title')->required()->maxLength(60),
