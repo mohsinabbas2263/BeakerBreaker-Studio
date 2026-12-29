@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             // The licence's end and the number of students, in advance (School::licenceReminders).
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.licence'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.wait-for-script'))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

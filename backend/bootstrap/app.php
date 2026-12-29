@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -38,4 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Every API answer is JSON, whatever the caller asked for.
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+
+        // The panel's forms are sent by its script. On a slow connection someone can press
+        // the button before the script is there; the browser then posts the form to the page
+        // itself, which was an error 405. Show the page again. Nothing that was sent is read.
+        $exceptions->render(fn (MethodNotAllowedHttpException $e, Request $request) => $request->isMethod('POST') && $request->is('admin', 'admin/*') && ! $request->expectsJson()
+            ? redirect()->to($request->url(), 303)
+            : null);
     })->create();

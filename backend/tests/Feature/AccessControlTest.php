@@ -71,7 +71,8 @@ class AccessControlTest extends TestCase
     /** SR-05: an administrator who resets a password in the panel ends the user's sessions. */
     public function test_changing_a_password_in_the_panel_ends_the_users_tokens(): void
     {
-        $student = User::factory()->create();
+        $school = \App\Models\School::firstOrCreate(['name' => 'Pilot School'], ['district' => 'Gujrat', 'licence_start' => now(), 'licence_end' => now()->addYear(), 'student_cap' => 0]);
+        $student = User::factory()->create(['school_id' => $school->id]);
         $student->createToken('phone');
         $this->actingAs(User::factory()->administrator()->create());
 

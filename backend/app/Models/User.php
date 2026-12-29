@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Exceptions\LastSuperAdministrator;
 use App\Exceptions\StudentLimitReached;
 use App\Services\ClockGuard;
 use Filament\Models\Contracts\FilamentUser;
@@ -50,6 +51,14 @@ class User extends Authenticatable implements FilamentUser, HasName
         });
 
         static::deleted(fn (User $user) => $user->tokens()->delete());
+
+        // The last active super administrator (no school) stays one.
+        static::updating(function (User $user) {
+            if (! ($user->isTeamAdministrator() && $user->isActive())) {
+                self::keepOneSuperAdministrator($user);
+            }
+        });
+        static::deleting(fn (User $user) => self::keepOneSuperAdministrator($user));
 
         // Licensing: a school at its student limit gets no more. Here, so that it holds for
         // every way in: a new account, an import, one no longer suspended or deleted, a
@@ -160,6 +169,22 @@ class User extends Authenticatable implements FilamentUser, HasName
      * the experiment library. There is still one Administrator role (FR-01.1);
      * the school is what limits its reach.
      */
+    /** Refuses a change that takes away the only active super administrator. */
+    private static function keepOneSuperAdministrator(User $user): void
+    {
+        $active = fn () => self::query()
+            ->where('role', UserRole::Administrator->value)
+            ->whereNull('school_id')
+            ->where('status', 'active');
+
+        // Locked, so two of them cannot remove each other at the same moment.
+        $ids = $active()->lockForUpdate()->pluck('id');
+
+        if ($ids->count() === 1 && $ids->first() === $user->id) {
+            throw new LastSuperAdministrator;
+        }
+    }
+
     public function isTeamAdministrator(): bool
     {
         return $this->isAdministrator() && $this->school_id === null;

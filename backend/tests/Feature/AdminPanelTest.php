@@ -99,6 +99,7 @@ class AdminPanelTest extends TestCase
         Livewire::test(ManageUsers::class)
             ->callAction('create', data: [
                 'role' => 'teacher',
+                'school_id' => School::firstOrCreate(['name' => 'Pilot School'], ['district' => 'Gujrat', 'licence_start' => now(), 'licence_end' => now()->addYear(), 'student_cap' => 0])->id,
                 'display_name' => 'Sir Kamran',
                 'email' => 'kamran@pilot.test',
                 'password' => 'first-password',
@@ -112,9 +113,10 @@ class AdminPanelTest extends TestCase
     public function test_editing_a_student_moves_them_to_another_class(): void
     {
         $this->actingAs(User::factory()->administrator()->create());
-        $from = SchoolClass::factory()->create();
-        $to = SchoolClass::factory()->create();
-        $student = User::factory()->create();
+        $school = School::firstOrCreate(['name' => 'Pilot School'], ['district' => 'Gujrat', 'licence_start' => now(), 'licence_end' => now()->addYear(), 'student_cap' => 0]);
+        $from = SchoolClass::factory()->create(['school_id' => $school->id]);
+        $to = SchoolClass::factory()->create(['school_id' => $school->id]);
+        $student = User::factory()->create(['school_id' => $school->id]);
         StudentProfile::create(['user_id' => $student->id, 'class_id' => $from->id]);
 
         Livewire::test(ManageUsers::class)

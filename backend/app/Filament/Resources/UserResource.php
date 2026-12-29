@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\UserRole;
+use App\Exceptions\LastSuperAdministrator;
 use App\Exceptions\StudentLimitReached;
 use App\Filament\AdminScope;
 use App\Filament\Resources\UserResource\Pages;
@@ -31,6 +32,12 @@ use Illuminate\Validation\ValidationException;
  */
 class UserResource extends Resource
 {
+    /**
+     * The form's word for an administrator with no school. Not a role in the database:
+     * there a super administrator is an administrator whose school_id is null.
+     */
+    public const SUPER = 'super_administrator';
+
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
@@ -42,6 +49,20 @@ class UserResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
+            // live(): the school and class pickers below follow this choice. "Super admin"
+            // is a choice of its own, so nobody becomes one because a school was forgotten.
+            Forms\Components\Select::make('role')
+                ->options(fn () => [
+                    UserRole::Student->value => 'Student',
+                    UserRole::Teacher->value => 'Teacher',
+                    UserRole::Administrator->value => 'School admin',
+                ] + (AdminScope::isTeam() ? [self::SUPER => 'Super admin (all schools)'] : []))
+                // Checked on the server too: only the choices shown may be sent.
+                ->in(fn (Forms\Components\Select $component) => array_keys($component->getOptions()))
+                ->required()
+                ->native(false)
+                ->live(),
+
             // SR-04: only the project team chooses a school. A school
             // administrator's accounts always land in its own (forceSchool).
             Forms\Components\Select::make('school_id')
@@ -50,19 +71,17 @@ class UserResource extends Resource
                 ->searchable()
                 ->preload()
                 ->live()
-                ->visible(fn () => AdminScope::isTeam())
-                ->helperText('Leave empty only for a project team administrator.'),
-
-            // live(): the class picker below appears only once Student is chosen.
-            Forms\Components\Select::make('role')
-                ->options([
-                    UserRole::Student->value => 'Student',
-                    UserRole::Teacher->value => 'Teacher',
-                    UserRole::Administrator->value => 'Administrator',
-                ])
                 ->required()
-                ->native(false)
-                ->live(),
+                ->visible(fn (Forms\Get $get) => AdminScope::isTeam() && $get('role') !== self::SUPER)
+                ->helperText('This person works in this school only.'),
+
+            Forms\Components\Checkbox::make('confirm_super')
+                ->label('Yes, this person may see and change every school')
+                ->helperText('A super admin sees the students of all schools, sets licences and can make other super admins. For the project team only.')
+                ->accepted()
+                ->validationMessages(['accepted' => 'Tick this to make a super admin.'])
+                ->dehydrated(false)
+                ->visible(fn (Forms\Get $get, ?User $record) => $get('role') === self::SUPER && ! $record?->isTeamAdministrator()),
 
             Forms\Components\TextInput::make('display_name')
                 ->required()
@@ -119,11 +138,24 @@ class UserResource extends Resource
         return ($role instanceof UserRole ? $role->value : $role) === UserRole::Student->value;
     }
 
-    /** SR-04: a school administrator's accounts belong to its school, whatever the form sent. */
+    /**
+     * SR-04: a school administrator's accounts belong to its school, whatever the form sent.
+     * The project team's belong to the school chosen, or to none for a super administrator.
+     */
     public static function forceSchool(array $data): array
     {
+        $super = ($data['role'] ?? null) === self::SUPER;
+
+        if ($super) {
+            $data['role'] = UserRole::Administrator->value;
+        }
+
         if (AdminScope::schoolId() !== null) {
             $data['school_id'] = AdminScope::schoolId();
+        } elseif ($super) {
+            $data['school_id'] = null;
+        } elseif (blank($data['school_id'] ?? null)) {
+            throw ValidationException::withMessages(['school_id' => 'Choose a school.']);
         }
 
         return $data;
@@ -139,6 +171,10 @@ class UserResource extends Resource
             return DB::transaction($save);
         } catch (StudentLimitReached $e) {
             Notification::make()->title('Student limit reached')->body($e->getMessage())->danger()->persistent()->send();
+
+            throw new Halt;
+        } catch (LastSuperAdministrator $e) {
+            Notification::make()->title('This is the last super admin')->body($e->getMessage())->danger()->persistent()->send();
 
             throw new Halt;
         }
@@ -171,7 +207,12 @@ class UserResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('display_name')->label('Name')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('email')->searchable()->toggleable(),
-                Tables\Columns\TextColumn::make('role')->badge()->sortable(),
+                Tables\Columns\TextColumn::make('role')->badge()->sortable()
+                    ->formatStateUsing(fn (User $record) => match (true) {
+                        $record->isTeamAdministrator() => 'Super admin',
+                        $record->isAdministrator() => 'School admin',
+                        default => ucfirst($record->role->value),
+                    }),
                 Tables\Columns\TextColumn::make('profile.schoolClass.title')->label('Class')->toggleable(),
                 Tables\Columns\TextColumn::make('school.name')->label('School')->toggleable()
                     ->visible(fn () => AdminScope::isTeam()),
@@ -196,6 +237,10 @@ class UserResource extends Resource
                     ->mutateRecordDataUsing(function (array $data, User $record): array {
                         $data['class_id'] = $record->profile?->class_id;
 
+                        if ($record->isTeamAdministrator()) {
+                            $data['role'] = self::SUPER;
+                        }
+
                         return $data;
                     })
                     ->using(function (User $record, array $data): User {
@@ -215,6 +260,7 @@ class UserResource extends Resource
                 self::signInCodeAction(),
                 // FR-01.5: deletion is a soft delete, recoverable for 30 days.
                 Tables\Actions\DeleteAction::make()
+                    ->using(fn (User $record) => self::withinLimit(fn () => $record->delete()))
                     ->after(fn (User $record) => AuditLog::record(auth()->id(), 'user.deleted', "user:{$record->id}")),
                 Tables\Actions\RestoreAction::make()
                     ->using(fn (User $record) => self::withinLimit(fn () => $record->restore()))

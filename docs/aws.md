@@ -2,7 +2,7 @@
 
 One small EC2 server (`t3.small`, 2 GB) runs everything on one address: the portal, the API
 and the admin panel. It is `docker-compose.yml` with `docker-compose.aws.yml` on top.
-**State, 29 Dec 2026: written, not yet started on AWS.**
+**State, 29 Dec 2026: running at <https://54-66-206-193.sslip.io> (Sydney, from the branch `release/aws-live`).**
 
 1. EC2 → Elastic IPs → allocate one. The site's address is `https://<ip-with-hyphens>.sslip.io`.
 2. Launch Ubuntu 24.04, `t3.small`, 30 GB gp3, ports 80 and 443 open to everyone, 22 closed

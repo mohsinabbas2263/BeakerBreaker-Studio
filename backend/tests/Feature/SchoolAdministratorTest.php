@@ -298,4 +298,78 @@ class SchoolAdministratorTest extends TestCase
 
         $this->mine->delete();
     }
+
+    // ---- super admin is a choice of its own ----------------------------------
+
+    private function create(array $data)
+    {
+        return Livewire::test(ManageUsers::class)->callAction('create', data: $data + [
+            'display_name' => 'New Person', 'email' => 'new@person.test', 'status' => 'active',
+        ]);
+    }
+
+    public function test_the_team_cannot_make_an_account_without_a_school_by_forgetting_it(): void
+    {
+        Notification::fake();
+        $this->actingAs(User::factory()->administrator()->create(['school_id' => null]));
+
+        foreach (['administrator', 'teacher', 'student'] as $role) {
+            $this->create(['role' => $role])->assertHasActionErrors(['school_id' => 'required']);
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'new@person.test']);
+
+        $this->create(['role' => 'administrator', 'school_id' => $this->mine->id])->assertHasNoActionErrors();
+        $this->assertTrue(User::where('email', 'new@person.test')->firstOrFail()->isSchoolAdministrator());
+    }
+
+    public function test_a_super_admin_is_made_only_when_confirmed(): void
+    {
+        Notification::fake();
+        $this->actingAs(User::factory()->administrator()->create(['school_id' => null]));
+
+        $this->create(['role' => 'super_administrator'])->assertHasActionErrors(['confirm_super']);
+        $this->assertDatabaseMissing('users', ['email' => 'new@person.test']);
+
+        $this->create(['role' => 'super_administrator', 'confirm_super' => true])->assertHasNoActionErrors();
+        $this->assertTrue(User::where('email', 'new@person.test')->firstOrFail()->isTeamAdministrator());
+    }
+
+    public function test_a_school_administrator_cannot_make_a_super_admin(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->admin);
+
+        $this->create(['role' => 'super_administrator', 'confirm_super' => true, 'school_id' => null])->assertHasActionErrors(['role']);
+        $this->assertDatabaseMissing('users', ['email' => 'new@person.test']);
+    }
+
+    public function test_editing_a_super_admin_keeps_them_one_and_the_last_one_stays(): void
+    {
+        $super = User::factory()->administrator()->create(['school_id' => null, 'display_name' => 'Before']);
+        $this->actingAs($super);
+
+        Livewire::test(ManageUsers::class)
+            ->callTableAction('edit', $super, data: ['display_name' => 'After'])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame('After', $super->fresh()->display_name);
+        $this->assertTrue($super->fresh()->isTeamAdministrator());
+
+        Livewire::test(ManageUsers::class)->callTableAction('edit', $super, data: ['status' => 'suspended']);
+        Livewire::test(ManageUsers::class)->callTableAction('edit', $super, data: ['role' => 'administrator', 'school_id' => $this->mine->id]);
+        Livewire::test(ManageUsers::class)->callTableAction('delete', $super);
+        $this->assertTrue($super->fresh()->isTeamAdministrator() && $super->fresh()->isActive() && ! $super->fresh()->trashed());
+
+        $second = User::factory()->administrator()->create(['school_id' => null]);
+        Livewire::test(ManageUsers::class)->callTableAction('delete', $second);
+        $this->assertSoftDeleted($second);
+    }
+
+    public function test_a_form_sent_before_the_script_loads_shows_the_page_again(): void
+    {
+        $this->post('/admin/login', ['email' => 'a@b.test', 'password' => 'secret'])
+            ->assertStatus(303)->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk()->assertSee('panelReady', false);
+        $this->postJson('/api/experiments')->assertStatus(405);
+    }
 }
