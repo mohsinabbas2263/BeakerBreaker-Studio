@@ -25,7 +25,7 @@ class QuizQuestionsRelationManager extends RelationManager
                 ->label('Question prompt'),
 
             Forms\Components\Repeater::make('options')
-                ->simple(Forms\Components\TextInput::make()->required())
+                ->simple(Forms\Components\TextInput::make('option')->label('Option')->required())
                 ->minItems(2)
                 ->maxItems(4)
                 ->reorderable()
@@ -68,7 +68,9 @@ class QuizQuestionsRelationManager extends RelationManager
             ])
             ->headerActions([Tables\Actions\CreateAction::make()])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                // The model hides the answer key from every listing (SR-07), so the form is given it here.
+                Tables\Actions\EditAction::make()
+                    ->mutateRecordDataUsing(fn (array $data, $record) => [...$data, 'correct_option' => $record->correct_option]),
                 Tables\Actions\DeleteAction::make(),
             ]);
     }
