@@ -1,0 +1,20 @@
+# One small AWS server (docs/aws.md): the portal, the API and the admin panel on one public
+# address, with a real certificate. It goes on top of docker-compose.yml. Set up by
+# deploy/aws/setup.sh, which writes COMPOSE_FILE into deploy/.env; after that, plain
+# `docker compose` in deploy/ uses both files.
+#
+#   web     also serves the web portal, as on a school's own server
+#   mysql, redis  use less memory, because the server has 2 GB
+
+services:
+  web:
+    build:
+      target: school-web
+    image: beaker-school-web:latest
+
+  mysql:
+    command:
+      - "--innodb-buffer-pool-size=192M"
+      - "--performance-schema-max-table-instances=400"
+      - "--table-definition-cache=600"
+      - "--max-connections=60"
