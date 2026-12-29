@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\LeaderboardService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class StudentProfile extends Model
 {
@@ -13,6 +15,20 @@ class StudentProfile extends Model
     protected $fillable = [
         'user_id', 'class_id', 'total_points', 'rank_level', 'current_streak_days', 'last_active_on',
     ];
+
+    /** FR-07.2: a change of points or class reaches the leaderboard as soon as it is saved. */
+    protected static function booted(): void
+    {
+        static::saved(function (self $profile) {
+            if (! $profile->wasRecentlyCreated && ! $profile->wasChanged(['total_points', 'class_id'])) {
+                return;
+            }
+
+            $before = $profile->wasRecentlyCreated ? null : ($profile->getPrevious()['class_id'] ?? null);
+
+            DB::afterCommit(fn () => app(LeaderboardService::class)->changed($profile, $before ? (int) $before : null));
+        });
+    }
 
     protected function casts(): array
     {

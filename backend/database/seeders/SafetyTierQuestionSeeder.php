@@ -310,6 +310,9 @@ class SafetyTierQuestionSeeder extends Seeder
              'explanation' => "A large spill needs the correct absorbent and disposal route. Students evacuate the area and report it."],
         ];
 
+        // FR-02.4: ten more for each tier, so a second attempt asks different questions.
+        $questions = array_merge($questions, require __DIR__.'/safety-question-bank.php');
+
         foreach ($questions as $question) {
             SafetyTierQuestion::updateOrCreate(
                 ['tier_number' => $question['tier_number'], 'prompt' => $question['prompt']],

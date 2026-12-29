@@ -1,7 +1,9 @@
 "use client";
 
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
 import useSWR from "swr";
+import { warm } from "@/lib/warm";
 import Link from "next/link";
 import Shell from "@/components/layout/Shell";
 import { fetcher } from "@/lib/fetcher";
@@ -42,12 +44,13 @@ export default function ExperimentsPage() {
         </div>
 
         {isLoading && (
-          <div className="text-center py-16 text-4xl animate-spin">⚗️</div>
+          <CardGridSkeleton />
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {filtered.map(exp => (
             <Link key={exp.id} href={`/experiments/${exp.id}`}
+                  onPointerEnter={() => warm(`/experiments/${exp.id}`)}
                   className={`block rounded-card shadow-card overflow-hidden
                                transition-all duration-200 hover:scale-[1.02] hover:shadow-lg
                                ${exp.locked ? "opacity-70" : ""}`}>

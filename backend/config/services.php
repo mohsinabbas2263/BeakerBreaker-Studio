@@ -16,6 +16,10 @@ return [
     // The Next.js portal. Password reset links point here (FR-01.3).
     'frontend' => ['url' => env('FRONTEND_URL', 'http://localhost:3000')],
 
+    // FR-07.2: the class leaderboard is ranked in Redis. "database" turns that off.
+    // Without a Redis server the database ranks it by itself, so nothing breaks.
+    'leaderboard' => ['store' => env('LEADERBOARD_STORE', 'redis')],
+
     'postmark' => ['token' => env('POSTMARK_TOKEN')],
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),

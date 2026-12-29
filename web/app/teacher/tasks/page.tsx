@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardSkeleton, Bone } from "@/components/ui/Skeleton";
 import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import useSWR, { mutate } from "swr";
@@ -163,7 +164,7 @@ function CreateTask({ classId }: { classId: number }) {
 
 function TaskDetail({ id }: { id: number }) {
   const { data } = useSWR<TaskDetailResponse>(`/teacher/tasks/${id}`, fetcher, { refreshInterval: 5000 });
-  if (!data) return <p className="text-xs text-sub font-700 px-4 pb-3">Loading…</p>;
+  if (!data) return <div className="px-4 pb-4 grid sm:grid-cols-2 gap-1.5"><span className="sr-only" role="status">Loading students</span><Bone className="h-9" /><Bone className="h-9" /><Bone className="h-9" /><Bone className="h-9" /></div>;
 
   return (
     <ul className="px-4 pb-4 grid sm:grid-cols-2 gap-1.5">
@@ -185,7 +186,7 @@ function TaskList() {
   return (
     <section className="bg-white rounded-card shadow-card">
       <h2 className="font-fredoka font-600 text-lg text-ink p-5 pb-3">Current tasks</h2>
-      {!data && <p className="text-sm text-sub font-700 px-5 pb-5">Loading…</p>}
+      {!data && <div className="px-5 pb-5 space-y-3"><span className="sr-only" role="status">Loading tasks</span><Bone className="h-12" /><Bone className="h-12" /><Bone className="h-12" /></div>}
       {data && data.tasks.length === 0 && (
         <p className="text-sm text-sub font-700 px-5 pb-8 text-center">No tasks yet. Create one to get started.</p>
       )}
@@ -230,7 +231,7 @@ function TaskList() {
 function Tasks() {
   const { classes, selected, select, isLoading } = useTeacherClass();
 
-  if (isLoading) return <div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>;
+  if (isLoading) return <BoardSkeleton />;
   if (classes.length === 0 || !selected) return <NoClasses />;
 
   return (
@@ -254,7 +255,7 @@ export default function TasksPage() {
     <TeacherShell>
       <div className="p-4 md:p-6 space-y-4">
         <h1 className="font-fredoka font-600 text-2xl text-ink">Tasks 📝</h1>
-        <Suspense fallback={<div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>}>
+        <Suspense fallback={<BoardSkeleton />}>
           <Tasks />
         </Suspense>
       </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { mutate } from "swr";
 import { api, type User, clearToken, saveToken } from "./api";
 
 /** Merges changes into the signed-in user kept in the browser, and tells every useAuth. */
@@ -37,6 +38,8 @@ export function useAuth() {
   const logout = useCallback(async () => {
     try { await api.post("/logout"); } catch {}
     clearToken();
+    // The next person on this computer must not see a flash of this one's pages.
+    void mutate(() => true, undefined, { revalidate: false });
     setUser(null);
     router.replace("/login");
   }, [router]);

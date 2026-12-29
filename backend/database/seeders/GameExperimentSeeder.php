@@ -10,7 +10,7 @@ use RuntimeException;
 
 /**
  * The textbook experiments in game format (docs/experiment-engine.md), Classes 9
- * to 12, Punjab and Federal. Content lives in database/seeders/game/*.php and is
+ * to 12, Punjab and Federal, and eight from the boards' practical lists (notebook.php). Content lives in database/seeders/game/*.php and is
  * written there in plain PHP arrays, so a teacher-reviewed change is a small diff.
  *
  * Runs after ExperimentSeeder, whose textbook filter unpublishes anything it does
@@ -18,7 +18,7 @@ use RuntimeException;
  */
 class GameExperimentSeeder extends Seeder
 {
-    public const FILES = ['punjab', 'federal', 'federal-activities', 'class-11', 'class-12'];
+    public const FILES = ['punjab', 'federal', 'federal-activities', 'notebook', 'class-11', 'class-12'];
 
     /**
      * Old-format experiments a game experiment replaces. They stay in the database,
@@ -59,13 +59,30 @@ class GameExperimentSeeder extends Seeder
         });
     }
 
+    /** Adds the experiments of one file that this database does not have yet; used by a migration. */
+    public function addMissing(string $file): void
+    {
+        $slugs = array_column(require database_path("seeders/game/{$file}.php"), 'slug');
+        $have = Experiment::whereIn('slug', $slugs)->pluck('slug')->all();
+
+        DB::transaction(function () use ($slugs, $have) {
+            foreach ($this->load() as $data) {
+                if (in_array($data['slug'], array_diff($slugs, $have), true)) {
+                    $this->write($data);
+                }
+            }
+        });
+    }
+
     /** @return list<array> every experiment, checked before anything is written */
     public function load(): array
     {
         $all = [];
+        $bank = require database_path('seeders/game/quiz-bank.php');
 
         foreach (self::FILES as $file) {
             foreach (require database_path("seeders/game/{$file}.php") as $data) {
+                $data['quiz'] = [...$data['quiz'], ...($bank[$data['slug']] ?? [])];
                 $this->check($data, $file);
                 $all[$data['slug']] = $data;
             }
@@ -131,6 +148,10 @@ class GameExperimentSeeder extends Seeder
 
         if (count($data['quiz']) < 1) {
             throw new RuntimeException("{$where}: an experiment needs a quiz (FR-04.1).");
+        }
+
+        if (count(array_unique(array_column($data['quiz'], 'prompt'))) !== count($data['quiz'])) {
+            throw new RuntimeException("{$where}: two quiz questions have the same prompt.");
         }
 
         foreach ($data['quiz'] as $q) {

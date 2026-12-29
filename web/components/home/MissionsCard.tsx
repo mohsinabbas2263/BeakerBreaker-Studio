@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone } from "@/components/ui/Skeleton";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import type { MissionsResponse } from "@/lib/api";
@@ -10,7 +11,7 @@ import type { MissionsResponse } from "@/lib/api";
  */
 export default function MissionsCard() {
   const { data } = useSWR<MissionsResponse>("/missions", fetcher, { refreshInterval: 30_000 });
-  if (!data) return null;
+  if (!data) return <Bone className="h-44 !rounded-card mb-6" />;
 
   const done = data.missions.filter(m => m.completed).length;
 

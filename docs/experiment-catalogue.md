@@ -104,6 +104,31 @@ Section 15.3.1, `p11-simple-distillation`). Every hands-on activity in the catal
 now has a game version, except the Federal 11 classroom air-quality investigation (not a
 bench experiment) and the Federal 11 ammonia preparation, which was not found in the book text.
 
+## Added 29 Dec 2026: eight experiments from the boards' practical lists
+
+The Class 9 and 10 books have no hands-on activity left to write, so the 8 Nov decision
+below now reads "textbook experiments, plus the practicals the boards examine". With these
+eight, Classes 9 and 10 have **30 published experiments** (44 in all): a Punjab student sees
+17 and a Federal student 24. Content: `backend/database/seeders/game/notebook.php`; an
+existing database gets them from migration `2026_12_29_000200`.
+
+| Experiment | Class | Listed by |
+|---|---|---|
+| Melting point of naphthalene | 9 | FBISE SSC list, FBISE PBA 2024-27, BSEK 2024 |
+| Boiling point of ethanol | 9 | FBISE SSC list, FBISE PBA 2024-27 |
+| Naphthalene from sand by sublimation | 9 | FBISE SSC list, FBISE PBA 2024-27, BSEK 2024 |
+| Sublimation of ammonium chloride | 9 | FBISE SSC 2023, published Punjab lists |
+| Alcohol and water by distillation | 9 | FBISE SSC list, FBISE PBA 2024-27 |
+| 100 cm³ of 0.1 M Na₂CO₃ | 9 | FBISE SSC list, BSEK 2024 |
+| Flame test (Na, K, Ca, Ba, Cu) | 10 | FBISE PBA 2024-27 |
+| Exact molarity of Na₂CO₃ | 10 | FBISE SSC list, BSEK 2024 |
+
+The lists give titles only; the FBISE files were seen as search extracts, not opened. The
+steps are the standard school methods (sources in the file header). **No practical notebook
+page has been seen: a chemistry teacher should check all eight.** All eight are offered to
+both boards; Punjab has dropped some practicals for 2027, and a teacher can switch an
+experiment off for a class.
+
 ## Decision, 8 Nov 2026: textbook experiments only
 
 Only experiments that appear in these textbooks are offered. `ExperimentSeeder::TEXTBOOK`

@@ -20,6 +20,20 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  /* AR: the phone sweeping over a table while it looks for it. */
+  .ar-sweep { animation: arSweep 2.4s ease-in-out infinite alternate; }
+  @keyframes arSweep { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+
+  /* Loading shapes: a soft band of light passes over them (components/ui/Skeleton). */
+  .bone {
+    background: linear-gradient(100deg, #dcebf4 38%, #f3fafe 50%, #dcebf4 62%) 0 0 / 220% 100%;
+    animation: boneShine 1.5s linear infinite;
+  }
+  @keyframes boneShine {
+    from { background-position: 130% 0; }
+    to   { background-position: -90% 0; }
+  }
+
   .xp-float {
     animation: xpFloat 1.2s ease-out forwards;
   }
@@ -64,7 +78,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .page-in, .xp-float, .bench-active, .mood-happy, .mood-party, .mood-oops, .mood-worried, .mood-think { animation: none; }
+    .page-in, .xp-float, .bench-active, .mood-happy, .mood-party, .mood-oops, .mood-worried, .mood-think, .bone, .ar-sweep { animation: none; }
   }
 
   .font-400 { font-weight: 400; }

@@ -1,52 +1,93 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
+import Console from "@/components/lab3d/Console";
+import { sound } from "@/components/lab3d/sound";
+import { useBench } from "@/components/lab3d/useBench";
 import Confetti from "@/components/ui/Confetti";
+import { LabSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
 import { useGameRunner } from "@/lib/useGameRunner";
 
+// three.js is large, so only this page and AR mode load it.
+const LabView = dynamic(() => import("@/components/lab3d/LabView"), { ssr: false });
+const VIEW_KEY = "bb_lab_view";
+
 /**
- * wf_S04, the game runner (docs/experiment-engine.md). The state and the moves are
- * in useGameRunner, shared with AR mode (FR-05.5).
+ * wf_S04, the game runner (docs/experiment-engine.md), on a realistic 3D bench. The
+ * state and the moves are in useGameRunner, shared with AR mode (FR-05.5).
  *
  * FR-02.5  the page sends what the student did; the server judges every move.
  * FR-03.4  steps come in order; the server refuses a step out of order.
  * FR-03.5  each move is saved as it happens, so a refresh resumes mid-step (NFR-05).
  * FR-03.7  Ask AI answers about the current step; with the AI service down the API
  *          answers with the pre-authored line (NFR-06), as does every avatar line.
+ * NFR-11   "Simple view" keeps the plain controls for a device that cannot draw 3D.
  */
 export default function ExperimentRunnerPage() {
   // Next 15: a page's params arrive as a Promise; the hook reads them directly.
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAuth();
-  const {
-    detail, sessionId, total, current, done, pct, error, busy, finished,
-    line, mood, moodKey, progress, reveal, lastMistake,
-    answer, question, setQuestion, asking, act, ask,
-  } = useGameRunner(id, "standard");
+  const { user, loading } = useAuth();
+  const [simple, setSimple] = useState(false);
+  const [no3d, setNo3d] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  const [askOpen, setAskOpen] = useState(false);
+  const plain = simple || no3d;
+  const runner = useGameRunner(id, "standard", true, !plain);
+  const { detail, sessionId, steps, total, current, done, pct, error, busy, finished, line, mood, moodKey, progress, reveal, lastMistake, act } = runner;
+  const bench = useBench(runner);
+  const panel = useRef<HTMLDivElement>(null);
+  const [inset, setInset] = useState({ right: 0, bottom: 0, top: 56 });
+  const [ready, setReady] = useState(false);
+  const [worn, setWorn] = useState(false);
+
+  useEffect(() => {
+    try { setSimple(localStorage.getItem(VIEW_KEY) === "simple"); } catch {}
+    setSoundOn(sound().on);
+    return () => sound().close();
+  }, []);
+  useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
+
+  // The bench is framed in whatever part of the screen the controls leave free.
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const measure = () => { const wide = window.innerWidth >= 900; setInset({ right: wide ? el.offsetWidth + 24 : 0, bottom: wide ? 0 : el.offsetHeight, top: 56 }); };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [detail, finished, plain]);
+
+  const { advance } = runner;
+  const fail = useCallback(() => { setNo3d(true); advance(); }, [advance]);
+  const view = (s: boolean) => { advance(); setReady(false); setSimple(s); try { localStorage.setItem(VIEW_KEY, s ? "simple" : "3d"); } catch {} };
+
+  const goggled = current?.kind === "gear" && !!progress.worn?.includes("goggles");
+  useEffect(() => { if (goggled) { setWorn(true); const t = setTimeout(() => setWorn(false), 2600); return () => clearTimeout(t); } }, [goggled]);
 
   if (error) {
     return (
       <Shell>
         <div className="p-6 max-w-lg mx-auto text-center">
-          <p className="text-4xl mb-3">⚠️</p>
           <p className="font-fredoka font-600 text-lg text-ink">{error}</p>
           <Link href={`/experiments/${id}`} className="text-blue-d font-800 text-sm mt-3 inline-block">← Back</Link>
         </div>
       </Shell>
     );
   }
-
   if (!detail || !current) {
-    return <Shell><div className="flex items-center justify-center min-h-[60vh] text-4xl animate-spin">⚗️</div></Shell>;
+    return <div className="fixed inset-0 z-[1200]"><LabSkeleton /></div>;
   }
-
   const exp = detail.experiment;
 
   if (finished) {
@@ -63,7 +104,7 @@ export default function ExperimentRunnerPage() {
           <button onClick={() => router.push(`/experiments/${id}/quiz?session=${sessionId}`)}
                   className="w-full py-4 rounded-card font-fredoka font-600 text-white text-lg"
                   style={{ background: "linear-gradient(135deg,#9575CD,#7E57C2)", boxShadow: "0 8px 24px rgba(149,117,205,.4)" }}>
-            📝 Take the Quiz
+            Take the quiz
           </button>
           <Link href="/experiments" className="block text-sub font-800 text-sm">Back to experiments</Link>
         </div>
@@ -71,81 +112,70 @@ export default function ExperimentRunnerPage() {
     );
   }
 
-  const worried = mood === "worried";
+  const tone = mood === "worried" ? "border-orange bg-coral" : mood === "oops" ? "border-yellow bg-lemon"
+    : mood === "happy" || mood === "party" ? "border-green bg-mint" : "border-blue/25 bg-sky";
+  const chip = "h-9 px-3 rounded-full bg-white/95 shadow-md text-[#17638a] text-[13px] font-800 hover:bg-white flex items-center flex-shrink-0";
 
   return (
-    <Shell>
-      <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
-        <div className="flex items-center gap-3">
-          <Link href={`/experiments/${id}`} className="text-blue-d font-800 text-sm">‹ Exit</Link>
-          <h1 className="font-fredoka font-600 text-lg text-ink truncate">{exp.emoji} {exp.title}</h1>
+    <div className="fixed inset-0 z-[1200] bg-[#dff1fa] text-ink font-nunito overflow-hidden">
+      {!plain && (
+        <LabView slug={exp.slug} steps={steps} index={Math.min(done, total - 1)} progress={progress} reveal={reveal} busy={bench.busy}
+                 worldRef={bench.worldRef} onPick={bench.pick} inset={inset} onFail={fail} onReady={() => setReady(true)} />
+      )}
+      {!plain && <div className={`transition-all duration-500 pointer-events-none ${ready ? "opacity-0 invisible" : "opacity-100"}`}><LabSkeleton panel={false} /></div>}
+      {/* The rim of the goggles, for a moment, when the student puts them on. */}
+      <div aria-hidden className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${worn && !plain ? "opacity-100" : "opacity-0"}`}
+           style={{ boxShadow: "inset 0 0 0 26px #0b1216, inset 0 0 90px 50px rgba(8,14,18,.85)", borderRadius: "46% / 40%", outline: "60vmax solid #0b1216" }} />
+
+      <header className="absolute top-0 inset-x-0 z-10 flex items-center gap-2 px-3 pt-[max(env(safe-area-inset-top),10px)]">
+        <Link href={`/experiments/${id}`} className={chip}>Exit</Link>
+        <h1 className="flex-1 min-w-0 truncate font-fredoka font-600 text-[17px] text-ink px-1">{exp.title}</h1>
+        {!plain && <button type="button" onClick={() => setSoundOn(sound().toggle())} aria-pressed={soundOn} className={chip}>Sound<span className="hidden sm:inline">&nbsp;{soundOn ? "on" : "off"}</span>{!soundOn && <span className="sm:hidden">&nbsp;off</span>}</button>}
+        {!no3d && <button type="button" onClick={() => view(!simple)} className={chip}>{simple ? "3D lab" : <>Simple<span className="hidden sm:inline">&nbsp;view</span></>}</button>}
+      </header>
+
+      <div ref={panel} className={plain
+        ? "absolute inset-x-0 top-14 bottom-0 overflow-y-auto px-4 pb-6 max-w-2xl mx-auto"
+        : "absolute z-10 inset-x-0 bottom-0 max-h-[54vh] overflow-y-auto rounded-t-[22px] bg-white shadow-card p-4 pb-[max(env(safe-area-inset-bottom),14px)] min-[900px]:inset-x-auto min-[900px]:right-3 min-[900px]:bottom-3 min-[900px]:w-[360px] min-[900px]:max-h-[calc(100vh-76px)] min-[900px]:rounded-card"}>
+        <div className="flex items-center gap-1" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Step ${Math.min(done + 1, total)} of ${total}`}>
+          {steps.map((s, i) => <span key={s.id} className={`h-1.5 flex-1 rounded-full ${i < done ? "bg-green" : i === done ? "bg-blue-d" : "bg-[#dbe8f0]"}`} />)}
         </div>
 
-        {/* Progress */}
-        <div className="bg-white rounded-card shadow-card p-4">
-          <div className="flex justify-between text-xs font-800 text-sub mb-1.5">
-            <span>Step {Math.min(done + 1, total)} of {total}</span><span>{pct}%</span>
-          </div>
-          <div className="h-2.5 bg-sky rounded-full overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: "linear-gradient(90deg,#4FC3F7,#4CAF82)" }} />
-          </div>
+        <h2 className="mt-3 font-fredoka font-600 text-[20px] leading-tight">{current.title}</h2>
+        <p className="mt-1 text-[14px] leading-relaxed text-[#56657a] font-700">{current.instruction_text}</p>
+
+        <div className={`mt-3 flex items-start gap-2.5 rounded-2xl border-2 p-2.5 transition-colors ${tone}`} aria-live="polite">
+          <Image key={moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={36} height={36} className="rounded-full object-cover w-9 h-9 flex-shrink-0" />
+          <p className="text-[14px] leading-snug font-700 pt-1">{line}</p>
         </div>
 
-        {/* The guide: the student's own avatar, with what it says now. */}
-        <div className="flex items-start gap-3">
-          <Image key={moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={64} height={64}
-                 className={`rounded-full border-4 border-white shadow-card object-cover w-16 h-16 flex-shrink-0 mood-${mood}`} />
-          <div className={`relative flex-1 rounded-2xl rounded-tl-sm p-4 shadow-card ${worried ? "bg-coral" : mood === "oops" ? "bg-lemon" : "bg-white"}`}
-               aria-live="polite">
-            <p className="font-nunito font-800 text-[15px] text-ink leading-relaxed">{line}</p>
-          </div>
-        </div>
-
-        {/* The step */}
-        <div className="bg-white rounded-card shadow-card p-5 space-y-4">
-          <div className="flex gap-3">
-            <span className="w-9 h-9 rounded-full bg-blue text-white font-900 flex items-center justify-center flex-shrink-0">{current.step_order}</span>
-            <div>
-              <p className="font-fredoka font-600 text-base text-ink">{current.title}</p>
-              <p className="text-sm text-sub font-700 mt-0.5 leading-relaxed">{current.instruction_text}</p>
-            </div>
-          </div>
-          <GameStep key={current.id} step={current} progress={progress} reveal={reveal}
-                    lastMistake={lastMistake} busy={busy} onAct={act} />
+        <div className="mt-3.5">
+          {plain
+            ? <div className="bg-white rounded-card shadow-card p-5"><GameStep key={current.id} step={current} progress={progress} reveal={reveal} lastMistake={lastMistake} busy={busy} onAct={a => void act(a)} /></div>
+            : <Console key={current.id} step={current} reveal={reveal} busy={bench.busy} worldRef={bench.worldRef} play={bench.play} />}
         </div>
 
         {/* Ask AI (FR-03.7) */}
-        <details className="bg-white rounded-card shadow-card p-4 group">
-          <summary className="cursor-pointer font-fredoka font-600 text-ink list-none flex items-center gap-2">
-            <span aria-hidden>💬</span> Ask AI about this step
-            <span className="ml-auto text-sub text-xs group-open:rotate-180 transition-transform" aria-hidden>▾</span>
-          </summary>
-          <form onSubmit={ask} className="flex gap-2 mt-3">
-            <label htmlFor="ask" className="sr-only">Your question</label>
-            <input id="ask" value={question} onChange={e => setQuestion(e.target.value)} maxLength={300}
-                   placeholder="e.g. Why do we swirl the flask?"
-                   className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-blue/20 bg-sky text-sm font-700 focus:outline-none focus:border-blue" />
-            <button type="submit" disabled={asking || !question.trim()}
-                    className="px-3 py-2 rounded-xl bg-blue-d text-white text-sm font-800 disabled:opacity-50">{asking ? "…" : "Ask"}</button>
-          </form>
-          {answer && (
-            <div className="mt-3 bg-sky rounded-2xl p-3">
-              <span className={`text-[10px] font-900 px-2 py-0.5 rounded-full ${answer.source === "ai" ? "bg-white text-blue-d" : "bg-lemon text-orange-d"}`}>
-                {answer.source === "ai" ? "AI" : "Lab notes"}
-              </span>
-              <p className="text-sm text-ink font-700 mt-1.5 leading-relaxed">{answer.text}</p>
-            </div>
-          )}
-        </details>
-
-        {exp.chemical_equation && (
-          <div className="bg-lemon rounded-card p-4">
-            <p className="font-fredoka font-600 text-xs text-orange-d uppercase tracking-wide">🔬 The science</p>
-            <p className="font-fredoka text-ink mt-1">{exp.chemical_equation}</p>
+        <button type="button" onClick={() => setAskOpen(o => !o)} aria-expanded={askOpen} className="mt-3.5 text-[13px] font-800 text-[#0277bd] hover:underline">
+          {askOpen ? "Close" : "Ask about this step"}
+        </button>
+        {askOpen && (
+          <div className="mt-2">
+            <form onSubmit={runner.ask} className="flex gap-2">
+              <label htmlFor="ask" className="sr-only">Your question</label>
+              <input id="ask" value={runner.question} onChange={e => runner.setQuestion(e.target.value)} maxLength={300} placeholder="Why do we swirl the flask?"
+                     className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-blue/25 bg-sky text-sm font-700 text-ink placeholder:text-sub focus:outline-none focus:border-blue-d" />
+              <button type="submit" disabled={runner.asking || !runner.question.trim()} className="px-4 rounded-xl bg-[#0277bd] text-white text-sm font-800 disabled:opacity-40">{runner.asking ? "…" : "Ask"}</button>
+            </form>
+            {runner.answer && (
+              <div className="mt-2 rounded-2xl bg-sky p-3">
+                <p className="text-[12px] font-800 text-sub">{runner.answer.source === "ai" ? "AI guide" : "The AI guide is not available, so here are the lab notes for this step"}</p>
+                <p className="mt-1 text-sm font-600 leading-relaxed">{runner.answer.text}</p>
+              </div>
+            )}
           </div>
         )}
-        <p className="text-[11px] text-muted font-700 text-center">Every move saves as you go.</p>
       </div>
-    </Shell>
+    </div>
   );
 }

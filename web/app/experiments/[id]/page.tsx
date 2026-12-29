@@ -1,5 +1,7 @@
 "use client";
 
+import { DetailSkeleton } from "@/components/ui/Skeleton";
+import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import Link from "next/link";
@@ -21,10 +23,13 @@ export default function ExperimentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading } = useSWR<ExperimentDetailResponse>(`/experiments/${id}`, fetcher<ExperimentDetailResponse>);
 
+  // While the student reads this page the 3D lab loads behind it, so Start opens at once.
+  useEffect(() => { const t = setTimeout(() => void import("@/components/lab3d/LabView").catch(() => {}), 600); return () => clearTimeout(t); }, []);
+
   if (isLoading) {
     return (
       <Shell>
-        <div className="flex items-center justify-center min-h-[60vh] text-4xl animate-spin">⚗️</div>
+        <DetailSkeleton />
       </Shell>
     );
   }

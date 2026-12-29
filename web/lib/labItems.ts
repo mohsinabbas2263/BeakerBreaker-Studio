@@ -90,6 +90,12 @@ export const ITEMS: Record<string, { emoji: string; label: string }> = {
   sea_water: { emoji: "🌊", label: "Sea water" },
   boiling_chips: { emoji: "⚪", label: "Boiling chips" },
   condenser: { emoji: "🌀", label: "Condenser" },
+  // the boards' practical list (seeders/game/notebook.php)
+  naphthalene: { emoji: "❄️", label: "Naphthalene" },
+  ammonium_chloride: { emoji: "🧂", label: "Ammonium chloride" },
+  cotton_plug: { emoji: "☁️", label: "Cotton wool plug" },
+  rubber_stopper: { emoji: "🟤", label: "Tight rubber stopper" },
+  platinum_wire: { emoji: "➰", label: "Platinum wire" },
 };
 
 export function item(id: string): { emoji: string; label: string } {
@@ -105,6 +111,7 @@ const PLACES: Record<string, string> = {
   tripod: "Tripod stand", volumetric_flask: "Volumetric flask", conc_hcl: "Concentrated HCl",
   tube_mg: "Tube: Mg", tube_zn: "Tube: Zn", tube_fe: "Tube: Fe", tube_cu: "Tube: Cu",
   drain: "Drain", side_arm: "Side arm of the flask", condenser_end: "End of the condenser",
+  over_dish: "Over the dish", funnel_stem: "Stem of the funnel", capillary_tube: "Capillary tube", burner_flame: "Flame", acid_beaker: "Small beaker",
 };
 
 export function place(id: string): string {

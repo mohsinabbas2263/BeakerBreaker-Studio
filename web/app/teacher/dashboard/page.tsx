@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardSkeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import Image from "next/image";
 import useSWR from "swr";
@@ -49,7 +50,7 @@ export default function TeacherDashboardPage() {
           </p>
         </div>
 
-        {isLoading && <div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>}
+        {isLoading && <BoardSkeleton tiles={4} rows={5} />}
         {error && !data && (
           <p className="bg-coral rounded-2xl p-4 text-sm font-800 text-ink">
             Could not load your classes. Check your connection and refresh.

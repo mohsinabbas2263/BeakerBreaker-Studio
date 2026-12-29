@@ -1,5 +1,6 @@
 "use client";
 
+import { ShellSkeleton } from "@/components/ui/Skeleton";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -30,9 +31,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
 
   if (loading || !user || user.role !== "teacher") {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Image src="/brand/mark.png" alt="" width={256} height={317} className="w-12 h-auto animate-pulse" />
-      </div>
+      <ShellSkeleton />
     );
   }
 

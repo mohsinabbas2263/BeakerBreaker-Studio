@@ -15,7 +15,20 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Redis works with PHP's own extension or, where that is missing (a school or
+        // student PC on Windows), with the predis package.
+        if (! extension_loaded('redis') && class_exists(\Predis\Client::class)) {
+            config(['database.redis.client' => 'predis']);
+        }
+
+        // The leaderboard's connection gives up quickly: a page must not wait for Redis,
+        // because LeaderboardService can rank from the database instead.
+        config(['database.redis.leaderboard' => array_merge(config('database.redis.default', []), [
+            'timeout' => 0.3,
+            'read_timeout' => 0.5,
+            'read_write_timeout' => 0.5,
+            'max_retries' => 0,
+        ])]);
     }
 
     public function boot(): void

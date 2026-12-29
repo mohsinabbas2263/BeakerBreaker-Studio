@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardSkeleton } from "@/components/ui/Skeleton";
 import { Suspense, useMemo, useState } from "react";
 import Image from "next/image";
 import useSWR from "swr";
@@ -58,7 +59,7 @@ function Monitor() {
       .filter(s => filter === "all" || (filter === "uncertified" ? !s.has_certificate : atRisk(s)));
   }, [data, query, filter]);
 
-  if (loadingClasses) return <div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>;
+  if (loadingClasses) return <BoardSkeleton tiles={4} />;
   if (classes.length === 0) return <NoClasses />;
 
   return (
@@ -80,6 +81,7 @@ function Monitor() {
         </div>
       </div>
 
+      {!data && !error && <BoardSkeleton />}
       {error && !data && (
         <p className="bg-coral rounded-2xl p-4 text-sm font-800 text-ink">Could not load this class.</p>
       )}
@@ -151,7 +153,7 @@ export default function ClassMonitorPage() {
     <TeacherShell>
       <div className="p-4 md:p-6 space-y-4">
         <h1 className="font-fredoka font-600 text-2xl text-ink">Class Monitor 📋</h1>
-        <Suspense fallback={<div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>}>
+        <Suspense fallback={<BoardSkeleton tiles={4} />}>
           <Monitor />
         </Suspense>
       </div>

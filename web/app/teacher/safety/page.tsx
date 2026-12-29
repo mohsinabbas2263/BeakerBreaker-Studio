@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import Image from "next/image";
 import useSWR from "swr";
@@ -41,7 +42,7 @@ function Review() {
     selected ? `/teacher/classes/${selected.id}/safety` : null, fetcher, { refreshInterval: 5000 },
   );
 
-  if (isLoading) return <div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>;
+  if (isLoading) return <BoardSkeleton />;
   if (classes.length === 0) return <NoClasses />;
 
   return (
@@ -104,7 +105,7 @@ export default function SafetyReviewPage() {
     <TeacherShell>
       <div className="p-4 md:p-6 space-y-4">
         <h1 className="font-fredoka font-600 text-2xl text-ink">Safety Review 🛡️</h1>
-        <Suspense fallback={<div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>}>
+        <Suspense fallback={<BoardSkeleton />}>
           <Review />
         </Suspense>
       </div>

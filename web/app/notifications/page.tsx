@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import Shell from "@/components/layout/Shell";
@@ -67,11 +68,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* Loading */}
-        {isLoading && (
-          <div className="flex items-center justify-center py-12">
-            <span className="text-4xl animate-spin">⚗️</span>
-          </div>
-        )}
+        {isLoading && <ListSkeleton rows={4} label="Loading notifications" />}
 
         {/* Empty */}
         {!isLoading && notifications.length === 0 && (

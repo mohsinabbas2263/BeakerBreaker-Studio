@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardSkeleton } from "@/components/ui/Skeleton";
 import { Suspense, useState } from "react";
 import Image from "next/image";
 import useSWR from "swr";
@@ -38,7 +39,7 @@ function Readiness() {
     }
   }
 
-  if (isLoading) return <div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>;
+  if (isLoading) return <BoardSkeleton />;
   if (classes.length === 0) return <NoClasses />;
 
   const required = data?.required ?? 3;
@@ -50,6 +51,7 @@ function Readiness() {
         <p className="text-xs font-700 text-sub">A report needs {required} completed experiments.</p>
       </div>
 
+      {!data && !error && <BoardSkeleton />}
       {error && !data && <p className="bg-coral rounded-2xl p-4 text-sm font-800 text-ink">Could not load this class.</p>}
 
       <ul className="flex flex-col gap-2.5">
@@ -112,7 +114,7 @@ export default function TeacherReadinessPage() {
     <TeacherShell>
       <div className="p-4 md:p-6 space-y-4">
         <h1 className="font-fredoka font-600 text-2xl text-ink">AI Readiness 🧠</h1>
-        <Suspense fallback={<div className="flex justify-center py-16 text-4xl animate-spin">⚗️</div>}>
+        <Suspense fallback={<BoardSkeleton />}>
           <Readiness />
         </Suspense>
       </div>

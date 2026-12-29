@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/Skeleton";
 import Image from "next/image";
 import useSWR from "swr";
 import Shell from "@/components/layout/Shell";
@@ -22,7 +23,7 @@ export default function LeaderboardPage() {
         <h1 className="font-fredoka font-600 text-2xl text-ink mb-1">Leaderboard 🏆</h1>
         <p className="text-sub font-700 text-sm mb-6">Your class rankings</p>
 
-        {isLoading && <div className="text-center py-16 text-4xl animate-spin">⚗️</div>}
+        {isLoading && <ListSkeleton rows={7} label="Loading the leaderboard" />}
 
         {/* My position */}
         {data?.me && (

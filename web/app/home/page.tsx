@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone, ListSkeleton } from "@/components/ui/Skeleton";
 import useSWR from "swr";
 import MissionsCard from "@/components/home/MissionsCard";
 import Link from "next/link";
@@ -89,7 +90,7 @@ export default function HomePage() {
                            hover:scale-[1.03] transition-transform">
             <span className="text-3xl">🔬</span>
             <p className="font-fredoka font-600 text-base text-ink">Experiments</p>
-            <p className="text-xs text-sub font-700">{exps?.experiments.length ?? 0} available</p>
+            <p className="text-xs text-sub font-700">{exps ? `${exps.experiments.length} available` : <Bone className="h-3 w-20" />}</p>
           </Link>
           <Link href="/leaderboard"
                 className="rounded-card bg-white shadow-card p-4 flex flex-col gap-2
@@ -101,6 +102,7 @@ export default function HomePage() {
         </div>
 
         {/* Recent experiments */}
+        {!exps && <ListSkeleton rows={3} label="Loading your experiments" />}
         {recentExps.length > 0 && (
           <div>
             <h2 className="font-fredoka font-600 text-lg text-ink mb-3">Jump Back In</h2>

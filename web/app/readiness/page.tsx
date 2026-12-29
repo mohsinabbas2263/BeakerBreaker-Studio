@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone, ListSkeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import useSWR from "swr";
 import Shell from "@/components/layout/Shell";
@@ -15,7 +16,7 @@ import { fetcher } from "@/lib/fetcher";
 export default function ReadinessPage() {
   const { data, isLoading, error } = useSWR<ReadinessReportResponse, ApiError>("/readiness", fetcher);
 
-  if (isLoading) return <Shell><div className="flex justify-center py-24 text-4xl animate-spin">⚗️</div></Shell>;
+  if (isLoading) return <Shell><div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4"><Bone className="h-7 w-1/2" /><Bone className="h-32 !rounded-card" /><ListSkeleton rows={6} avatar={false} label="Loading your report" /></div></Shell>;
 
   if (error || !data) {
     // The 422 body carries the counts; ApiError keeps only the message, which states them.

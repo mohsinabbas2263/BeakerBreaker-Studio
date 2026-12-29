@@ -1,4 +1,13 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+
+/**
+ * On a phone "localhost" is the phone itself. When the app was built for a local API but
+ * is open from another device, requests go to this same site, which passes them on
+ * (the rewrite in next.config.js). A deployed build never takes this path.
+ */
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/;
+const BASE = typeof window !== "undefined" && LOCAL.test(API_URL) && !/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+  ? "/api" : API_URL;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string | null, message: string) {

@@ -5,17 +5,22 @@ namespace App\Http\Controllers\Api;
 use App\Models\Experiment;
 use App\Models\ExperimentQuizQuestion;
 use App\Models\QuizAttempt;
+use App\Models\User;
 use App\Services\AchievementService;
 use App\Services\RewardService;
 use App\Support\Badges;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class QuizController extends Controller
 {
     public const PASS_MARK = 80;
+
+    /** FR-04.5: drawn from the experiment's larger bank. Five right out of six is a pass. */
+    public const QUESTIONS_PER_ATTEMPT = 6;
 
     /** How long a handed-out quiz stays open for submission. */
     public const ATTEMPT_TTL_SECONDS = 7200;
@@ -47,7 +52,7 @@ class QuizController extends Controller
             ], 403);
         }
 
-        $questions = $experiment->quizQuestions()->inRandomOrder()->get();
+        $questions = $this->draw($user, $experiment);
 
         // FR-04.5 + randomise answer positions so correct is not always option A.
         // permMap[question_id] = [old_idx_at_new_pos_0, old_idx_at_new_pos_1, ...]
@@ -80,6 +85,34 @@ class QuizController extends Controller
             '_quiz_session' => $uuid,
             'questions'     => $mapped,
         ]);
+    }
+
+    /**
+     * FR-04.5: a retry must not be the same quiz again. The questions this student has
+     * met least often come first, those of the last attempt go to the back, and chance
+     * decides the rest. With ten in the bank a second attempt brings the four unseen
+     * questions and repeats two.
+     *
+     * @return Collection<int, ExperimentQuizQuestion>
+     */
+    private function draw(User $user, Experiment $experiment): Collection
+    {
+        $attempts = QuizAttempt::query()
+            ->where('user_id', $user->id)
+            ->where('experiment_id', $experiment->id)
+            ->orderBy('submitted_at')->orderBy('id')
+            ->get(['id', 'submitted_answers'])
+            ->map(fn (QuizAttempt $a) => array_keys($a->submitted_answers ?? []));
+
+        $seen = array_count_values($attempts->flatten()->all());
+        $last = array_flip($attempts->last() ?? []);
+
+        return $experiment->quizQuestions()->get()
+            ->shuffle()
+            ->sortBy(fn (ExperimentQuizQuestion $q) => ($seen[$q->id] ?? 0) * 2 + (isset($last[$q->id]) ? 1 : 0))
+            ->take(self::QUESTIONS_PER_ATTEMPT)
+            ->shuffle()
+            ->values();
     }
 
     /**

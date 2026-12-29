@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone, ListSkeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import Shell from "@/components/layout/Shell";
@@ -61,7 +62,7 @@ export default function SafetyPage() {
     }
   }
 
-  if (isLoading) return <Shell><div className="flex justify-center py-24 text-4xl animate-spin">⚗️</div></Shell>;
+  if (isLoading) return <Shell><div className="p-4 md:p-6 max-w-lg mx-auto space-y-6"><Bone className="h-7 w-1/2" /><ListSkeleton rows={4} label="Loading safety training" /></div></Shell>;
 
   const tiers = data?.tiers ?? [];
 

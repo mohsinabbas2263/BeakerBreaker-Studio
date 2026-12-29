@@ -1,5 +1,6 @@
 "use client";
 
+import { QuizSkeleton } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useParams } from "next/navigation";
@@ -117,7 +118,7 @@ export default function QuizPage() {
   if (!quiz) {
     return (
       <Shell>
-        <div className="flex items-center justify-center min-h-[60vh] text-4xl animate-spin">⚗️</div>
+        <QuizSkeleton />
       </Shell>
     );
   }

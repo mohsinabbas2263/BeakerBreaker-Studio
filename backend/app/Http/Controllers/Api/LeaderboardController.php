@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\StudentProfile;
+use App\Services\LeaderboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LeaderboardController extends Controller
 {
+    public function __construct(private readonly LeaderboardService $leaderboard) {}
+
     /**
      * FR-07.1: display name, avatar, rank level and points. Nothing else.
      * SR-08: no score, safety history or readiness classification of another
@@ -22,15 +25,7 @@ class LeaderboardController extends Controller
             return response()->json(['scope' => 'class', 'rows' => [], 'me' => null]);
         }
 
-        $rows = StudentProfile::query()
-            ->where('class_id', $classId)
-            ->with(['user:id,display_name,avatar_key,status'])
-            ->orderByDesc('total_points')
-            ->orderBy('user_id')
-            ->limit(50)
-            ->get()
-            ->filter(fn (StudentProfile $p) => $p->user && $p->user->status === 'active')
-            ->values()
+        $rows = $this->leaderboard->top($classId)
             ->map(fn (StudentProfile $p, int $i) => [
                 'position' => $i + 1,
                 'display_name' => $p->user->display_name,

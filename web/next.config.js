@@ -37,6 +37,12 @@ const nextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  // Testing on a phone (IPHONE-TEST.bat): only a build made for a local API passes these on.
+  async rewrites() {
+    const { hostname, port } = new URL(api);
+    if (hostname !== "localhost" && hostname !== "127.0.0.1") return [];
+    return [{ source: "/api/:path*", destination: `http://127.0.0.1:${port || 80}/api/:path*` }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

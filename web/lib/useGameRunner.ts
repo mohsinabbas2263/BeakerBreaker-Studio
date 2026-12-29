@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { beakySay } from "@/components/ui/Beaky";
 import { useToast } from "@/components/ui/Toast";
@@ -22,13 +22,16 @@ import {
  *
  * FR-03.4  steps come in order; the server refuses a step out of order.
  * FR-03.5  each move is saved as it happens, so a refresh resumes mid-step (NFR-05).
+ * `staged`: the 3D bench plays the result of a move first, then calls advance() to open
+ * the next step. Without it the next step opens by itself after a moment.
+ *
  * FR-03.7  ask() answers about the current step; with the AI service down the API
  *          answers with the pre-authored line (NFR-06), as does every avatar line.
  */
 export type Progress = StepActionResponse["progress"];
 export type PresentationMode = "standard" | "ar";
 
-export function useGameRunner(id: string | null, mode: PresentationMode, enabled = true) {
+export function useGameRunner(id: string | null, mode: PresentationMode, enabled = true, staged = false) {
   const router = useRouter();
   const toast = useToast();
 
@@ -95,8 +98,23 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
     setAnswer(null);
   }, [current]);
 
-  async function act(action: Record<string, string | number>) {
-    if (!current || !sessionId || busy || !id) return;
+  // Steps the server has accepted but the bench has not finished playing.
+  const waiting = useRef<{ done: number; finished: boolean } | null>(null);
+  const stagedRef = useRef(staged);
+  stagedRef.current = staged;
+
+  function advance() {
+    const next = waiting.current;
+    waiting.current = null;
+    if (!next) return;
+    if (next.finished) {
+      setFinished(true);
+      beakySay("Brilliant work, scientist! Time for the quiz! 🎉");
+    } else setDone(next.done);
+  }
+
+  async function act(action: Record<string, string | number>): Promise<StepActionResponse | null> {
+    if (!current || !sessionId || busy || waiting.current || !id) return null;
     setBusy(true);
     try {
       const res = await api.post<StepActionResponse>(`/sessions/${sessionId}/steps/${current.id}/actions`, { action, hinted });
@@ -111,16 +129,13 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
 
       if (res.step_complete) {
         setProgress({});
-        if (res.quiz_unlocked) {
-          setFinished(true);
-          beakySay("Brilliant work, scientist! Time for the quiz! 🎉");
-        } else {
-          // Let the student enjoy the success line before the next step opens.
-          setTimeout(() => setDone(res.steps_completed), 1100);
-        }
+        waiting.current = { done: res.steps_completed, finished: res.quiz_unlocked };
+        // Let the student enjoy the success line before the next step opens.
+        if (!stagedRef.current) setTimeout(advance, res.quiz_unlocked ? 0 : 1100);
       } else {
         setProgress(res.progress ?? {});
       }
+      return res;
     } catch (err) {
       if (err instanceof ApiError && err.code === "out_of_order") {
         toast("Your progress was updated in another window. Reloading…", "info");
@@ -129,6 +144,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
       } else {
         toast(err instanceof Error ? err.message : "Could not save that move. Check your connection.", "error");
       }
+      return null;
     } finally {
       setBusy(false);
     }
@@ -153,6 +169,6 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
   return {
     detail, sessionId, steps, total, current, done, pct, error, busy, finished,
     line, mood, moodKey, progress, reveal, lastMistake,
-    answer, question, setQuestion, asking, act, ask,
+    answer, question, setQuestion, asking, act, advance, ask,
   };
 }

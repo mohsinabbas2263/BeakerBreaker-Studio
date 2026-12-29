@@ -1,7 +1,9 @@
 "use client";
 
+import { ShellSkeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import Image from "next/image";
+import { warm } from "@/lib/warm";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -18,6 +20,13 @@ const NAV = [
   { href: "/readiness",   icon: "🧠", label: "Readiness"   },
   { href: "/profile",     icon: "👤", label: "Profile"     },
 ];
+
+/** What each page asks for first, so pointing at a link is enough to start loading it. */
+const FIRST: Record<string, string> = {
+  "/home": "/experiments", "/experiments": "/experiments", "/ar": "/experiments", "/safety": "/safety/tiers",
+  "/leaderboard": "/leaderboard", "/readiness": "/readiness", "/profile": "/profile",
+};
+const ahead = (href: string) => { if (FIRST[href]) warm(FIRST[href]); };
 
 const TASKBAR = [
   { href: "/home",        icon: "🏠", label: "Home"   },
@@ -45,9 +54,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Image src="/brand/mark.png" alt="" width={256} height={317} className="w-12 h-auto animate-pulse" />
-      </div>
+      <ShellSkeleton />
     );
   }
 
@@ -63,7 +70,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* ── Sidebar ── */}
       <aside className={`fixed top-0 left-0 bottom-0 w-[260px] z-[1100]
-                         bg-white/96 backdrop-blur-xl
+                         bg-white
                          border-r-2 border-blue/20
                          flex flex-col gap-4 p-4 overflow-y-auto
                          shadow-[8px_0_32px_rgba(0,0,0,.05)]
@@ -74,7 +81,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Image src="/brand/mark.png" alt="" width={256} height={317} className="w-10 h-auto flex-shrink-0" />
           <div>
             <p className="font-fredoka font-600 text-base text-ink leading-tight">Beaker Breakers</p>
-            <p className="text-[11px] text-sub font-800 uppercase tracking-wide">Studio</p>
+            <p className="text-[11px] text-[#4A5568] font-800 uppercase tracking-wide">Studio</p>
           </div>
         </div>
 
@@ -85,7 +92,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                  className="rounded-full border-3 border-white shadow-md object-cover flex-shrink-0" />
           <div className="min-w-0">
             <p className="font-fredoka font-600 text-[13px] text-ink truncate">{user.display_name}</p>
-            <p className="text-[11px] font-800 text-orange-d mt-0.5">{user.rank_name}</p>
+            <p className="text-[11px] font-800 text-[#9a3b00] mt-0.5">{user.rank_name}</p>
           </div>
         </div>
 
@@ -94,15 +101,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {NAV.map(n => {
             const active = pathname.startsWith(n.href);
             return (
-              <Link key={n.href} href={n.href}
+              <Link key={n.href} href={n.href} onPointerEnter={() => ahead(n.href)}
                     onClick={() => setSideOpen(false)}
                     className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl
                                 font-nunito font-800 text-[14px] transition-all duration-200
                                 whitespace-nowrap
                                 ${active
                                   ? "text-white shadow-blue"
-                                  : "text-sub hover:bg-sky hover:text-blue-d hover:translate-x-0.5"}`}
-                    style={active ? { background: "linear-gradient(135deg,#4FC3F7,#29B6F6)" } : {}}>
+                                  : "text-[#4A5568] hover:bg-sky hover:text-[#0277bd] hover:translate-x-0.5"}`}
+                    style={active ? { background: "#0277bd" } : {}}>
                 <span className="text-xl leading-none">{n.icon}</span>
                 {n.label}
               </Link>
@@ -110,11 +117,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           })}
 
           {/* AR mode */}
-          <Link href="/ar" onClick={() => setSideOpen(false)}
+          <Link href="/ar" onPointerEnter={() => ahead("/ar")} onClick={() => setSideOpen(false)}
                 className="flex items-center gap-2.5 px-3.5 py-3 mt-2 rounded-2xl
                            font-fredoka font-600 text-[15px] text-white whitespace-nowrap
                            transition-transform duration-200 hover:scale-[1.03]"
-                style={{ background: "linear-gradient(135deg,#00BCD4,#0097A7)",
+                style={{ background: "#00778a",
                          boxShadow: "0 8px 22px rgba(0,188,212,.4)" }}>
             <span className="text-xl">🥽</span>
             AR Mode
@@ -126,30 +133,30 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {/* Notifications */}
         <Link href="/notifications" onClick={() => setSideOpen(false)}
               className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl
-                         font-nunito font-800 text-[14px] text-sub
-                         hover:bg-sky hover:text-blue-d transition-colors whitespace-nowrap">
+                         font-nunito font-800 text-[14px] text-[#4A5568]
+                         hover:bg-sky hover:text-[#0277bd] transition-colors whitespace-nowrap">
           <NotificationBell inline />
           <span>Notifications</span>
         </Link>
 
         {/* Points summary */}
         <div className="rounded-2xl bg-lemon p-3 text-center">
-          <p className="font-fredoka font-600 text-orange-d text-lg leading-none">
+          <p className="font-fredoka font-600 text-[#9a3b00] text-lg leading-none">
             {user.total_points.toLocaleString()} XP
           </p>
-          <p className="text-[11px] text-sub font-700 mt-0.5">🔥 {user.streak_days} day streak</p>
+          <p className="text-[11px] text-[#4A5568] font-700 mt-0.5">🔥 {user.streak_days} day streak</p>
         </div>
 
         {/* Logout */}
         <button onClick={logout}
-                className="text-sub text-xs font-700 hover:text-red transition-colors py-1">
+                className="text-[#4A5568] text-xs font-700 hover:text-red transition-colors py-1">
           Sign out
         </button>
       </aside>
 
       {/* ── Mobile topbar ── */}
-      <header className="md:hidden sticky top-0 z-[900] bg-white/96 backdrop-blur-xl
-                          border-b-2 border-blue/18 flex items-center gap-3 px-3.5 py-2.5
+      <header className="md:hidden sticky top-0 z-[900] bg-white
+                          border-b-2 border-blue/20 flex items-center gap-3 px-3.5 py-2.5
                           shadow-sm">
         <button onClick={() => setSideOpen(true)}
                 className="w-10 h-10 rounded-xl bg-sky text-blue-d text-xl font-900 flex items-center justify-center">
@@ -176,20 +183,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* ── Mobile taskbar ── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[900]
-                      bg-white/96 backdrop-blur-xl border-t-2 border-blue/18
+                      bg-white border-t-2 border-blue/20
                       flex justify-around items-center px-2 py-2
                       shadow-[0_-4px_24px_rgba(0,0,0,.08)]">
         {TASKBAR.map(t => {
           const active = pathname.startsWith(t.href);
           return (
-            <Link key={t.href} href={t.href}
+            <Link key={t.href} href={t.href} onPointerDown={() => ahead(t.href)}
                   className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl
                               transition-all duration-200
-                              ${active ? "text-blue-d" : "text-sub"}`}>
+                              ${active ? "text-[#0277bd]" : "text-[#4A5568]"}`}>
               <span className={`text-2xl ${active ? "scale-110" : ""} transition-transform`}>
                 {t.icon}
               </span>
-              <span className={`text-[10px] font-800 ${active ? "text-blue-d" : "text-muted"}`}>
+              <span className={`text-[11px] font-800 ${active ? "text-[#0277bd]" : "text-[#4A5568]"}`}>
                 {t.label}
               </span>
             </Link>

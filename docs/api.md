@@ -151,7 +151,10 @@ client never has to handle an absent answer.
 ## Quizzes — student
 
 ### `GET /experiments/{id}/quiz`
-Questions in a fresh random order (`FR-04.5`), without the answer key.
+Six questions from the experiment's bank of ten, in a fresh random order
+(`FR-04.5`), without the answer key. A retry brings the questions this student has
+seen least often first, so it is never the same six as the attempt before. An
+experiment with six questions or fewer shows them all.
 `403 steps_incomplete` until every step of the experiment is done (`FR-04.1`).
 
 ### `POST /experiments/{id}/quiz`

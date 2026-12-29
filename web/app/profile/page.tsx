@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfileSkeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
 import Image from "next/image";
 import useSWR from "swr";
@@ -67,7 +68,7 @@ export default function ProfilePage() {
     }
   }
 
-  if (isLoading) return <Shell><div className="flex justify-center py-24 text-4xl animate-spin">⚗️</div></Shell>;
+  if (isLoading) return <Shell><ProfileSkeleton /></Shell>;
   if (!data)     return <Shell><div className="p-6 text-center text-sub font-700">Could not load profile.</div></Shell>;
 
   return (
