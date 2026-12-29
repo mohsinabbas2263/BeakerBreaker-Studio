@@ -18,6 +18,7 @@ import '../screens/quiz_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'bench.dart';
+import 'guide3d.dart';
 import 'sim_bench.dart';
 
 /// UC-04, AR Mode: FR-05.1 to FR-05.6.
@@ -123,16 +124,32 @@ class _ArSessionState extends State<_ArSession> {
   String? _arkitParent;
   vm.Vector3? _anchor;
 
+  // The guide in live AR: whole figures are swapped, one for each pose.
+  String? _avatarKey;
+  int? _guideMood;
+  List<(GuidePose, int)> _guideNext = [];
+  bool _guideBusy = false;
+  int _guideCount = 0;
+  String? _guideNode;
+
   Bench get _bench => benchFor(_runner.experiment['slug'] as String?);
 
   @override
   void initState() {
     super.initState();
+    _runner.addListener(_guideReacts);
     _launch();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _avatarKey = context.watch<Auth>().user?['avatar_key'] as String?;
+  }
+
+  @override
   void dispose() {
+    _runner.removeListener(_guideReacts);
     _release();
     _runner.dispose();
     super.dispose();
@@ -141,6 +158,9 @@ class _ArSessionState extends State<_ArSession> {
   /// FR-05.6: stop the camera, the sensors and the scan timer.
   void _release() {
     _scanTimer?.cancel();
+    _guideNext = [];
+    _guideNode = null;
+    _guideMood = null;
     _arcore?.dispose();
     _arcore = null;
     _arkit?.dispose();
@@ -195,6 +215,7 @@ class _ArSessionState extends State<_ArSession> {
       _anchor = plane.centerPose?.translation;
       _placeArCore();
       _surfaceFound();
+      _guideReacts();
     };
   }
 
@@ -210,17 +231,23 @@ class _ArSessionState extends State<_ArSession> {
       position: at,
       children: [
         for (final p in _bench.prims.map((p) => p.turned(angle)))
-          ArCoreNode(
-            position: vm.Vector3(p.pos.$1, p.pos.$2, p.pos.$3),
-            rotation: p.horizontal ? _yawThenLie(angle) : null,
-            shape: switch (p.shape) {
-              Shape.box => ArCoreCube(size: vm.Vector3(p.size.$1, p.size.$2, p.size.$3), materials: [ArCoreMaterial(color: p.color.withValues(alpha: p.opacity))]),
-              Shape.cylinder => ArCoreCylinder(radius: p.size.$1, height: p.size.$2, materials: [ArCoreMaterial(color: p.color.withValues(alpha: p.opacity))]),
-              Shape.sphere => ArCoreSphere(radius: p.size.$1, materials: [ArCoreMaterial(color: p.color.withValues(alpha: p.opacity))]),
-            },
-          ),
+          _arcoreNode(p, angle),
       ],
     ));
+  }
+
+  /// One plain shape as an ARCore node.
+  ArCoreNode _arcoreNode(Prim p, double angle) {
+    final materials = [ArCoreMaterial(color: p.color.withValues(alpha: p.opacity))];
+    return ArCoreNode(
+      position: vm.Vector3(p.pos.$1, p.pos.$2, p.pos.$3),
+      rotation: p.horizontal ? _yawThenLie(angle) : null,
+      shape: switch (p.shape) {
+        Shape.box => ArCoreCube(size: vm.Vector3(p.size.$1, p.size.$2, p.size.$3), materials: materials),
+        Shape.cylinder => ArCoreCylinder(radius: p.size.$1, height: p.size.$2, materials: materials),
+        Shape.sphere => ArCoreSphere(radius: p.size.$1, materials: materials),
+      },
+    );
   }
 
   /// A quaternion that lays a cylinder along x, then turns it with the bench.
@@ -238,7 +265,22 @@ class _ArSessionState extends State<_ArSession> {
       _anchor = vm.Vector3(anchor.center.x, 0, anchor.center.z);
       _placeArKit();
       _surfaceFound();
+      _guideReacts();
     };
+  }
+
+  /// One plain shape as an ARKit node.
+  ARKitNode _arkitNode(Prim p, double angle) {
+    final materials = [ARKitMaterial(diffuse: ARKitMaterialProperty.color(p.color), transparency: p.opacity)];
+    return ARKitNode(
+      position: vm.Vector3(p.pos.$1, p.pos.$2, p.pos.$3),
+      rotation: p.horizontal ? _yawThenLie(angle) : null,
+      geometry: switch (p.shape) {
+        Shape.box => ARKitBox(width: p.size.$1, height: p.size.$2, length: p.size.$3, materials: materials),
+        Shape.cylinder => ARKitCylinder(radius: p.size.$1, height: p.size.$2, materials: materials),
+        Shape.sphere => ARKitSphere(radius: p.size.$1, materials: materials),
+      },
+    );
   }
 
   Future<void> _placeArKit() async {
@@ -250,19 +292,7 @@ class _ArSessionState extends State<_ArSession> {
     await c.add(ARKitNode(name: 'bench', position: at), parentNodeName: parent);
     final angle = _turns * math.pi / 2;
     for (final p in _bench.prims.map((p) => p.turned(angle))) {
-      final material = ARKitMaterial(diffuse: ARKitMaterialProperty.color(p.color), transparency: p.opacity);
-      await c.add(
-        ARKitNode(
-          position: vm.Vector3(p.pos.$1, p.pos.$2, p.pos.$3),
-          rotation: p.horizontal ? _yawThenLie(angle) : null,
-          geometry: switch (p.shape) {
-            Shape.box => ARKitBox(width: p.size.$1, height: p.size.$2, length: p.size.$3, materials: [material]),
-            Shape.cylinder => ARKitCylinder(radius: p.size.$1, height: p.size.$2, materials: [material]),
-            Shape.sphere => ARKitSphere(radius: p.size.$1, materials: [material]),
-          },
-        ),
-        parentNodeName: 'bench',
-      );
+      await c.add(_arkitNode(p, angle), parentNodeName: 'bench');
     }
   }
 
@@ -271,6 +301,60 @@ class _ArSessionState extends State<_ArSession> {
     if (_phase == _Phase.live) {
       if (_arcore != null) _placeArCore();
       if (_arkit != null) _placeArKit();
+    }
+  }
+
+  // ── The guide on the desk ───────────────────────────────────────────────────
+
+  /// Acts out the mood of the last move beside the bench. The bench turns with Rotate,
+  /// but the guide keeps facing the student. Figures change one after the other: the AR
+  /// engine builds them in the background, and one taken away too early would stay behind.
+  Future<void> _guideReacts() async {
+    if (_phase != _Phase.live || _guideMood == _runner.moodKey) return;
+    _guideMood = _runner.moodKey;
+    _guideNext = guideFrames(_runner.mood);
+    if (_guideBusy) return;
+    _guideBusy = true;
+    try {
+      while (mounted && _guideNext.isNotEmpty) {
+        final frames = _guideNext;
+        final (pose, hold) = frames.first;
+        _guideNext = frames.sublist(1);
+        final rest = _guideNext;
+        await _showGuide(pose);
+        // At least 0.9 s a figure; after that a new move cuts the pose short.
+        for (var ms = 0; ms < math.max(900, hold) && (ms < 900 || identical(rest, _guideNext)); ms += 100) {
+          await Future.delayed(const Duration(milliseconds: 100));
+        }
+      }
+    } catch (_) {
+      // The figure is a bonus: the bench and the controls go on without it.
+    } finally {
+      _guideBusy = false;
+    }
+  }
+
+  /// Puts up the figure in a new pose, then takes the old one away, so it does not blink.
+  Future<void> _showGuide(GuidePose pose) async {
+    final name = 'guide-${_guideCount++}', old = _guideNode;
+    final prims = guidePrims(guideLook(_avatarKey), pose);
+    final arcore = _arcore, arkit = _arkit, at = _anchor, parent = _arkitParent;
+    if (at == null) return;
+
+    if (arcore != null) {
+      _guideNode = name;
+      await arcore.addArCoreNode(ArCoreNode(name: name, position: at, children: [for (final p in prims) _arcoreNode(p, 0)]));
+      if (old == null) return;
+      await Future.delayed(const Duration(milliseconds: 250));
+      if (identical(arcore, _arcore)) await arcore.removeNode(nodeName: old);
+    } else if (arkit != null && parent != null) {
+      _guideNode = name;
+      await arkit.add(ARKitNode(name: name, position: at), parentNodeName: parent);
+      for (final p in prims) {
+        if (!identical(arkit, _arkit)) return;
+        await arkit.add(_arkitNode(p, 0), parentNodeName: name);
+      }
+      if (old != null) await arkit.remove(old);
     }
   }
 
@@ -381,7 +465,12 @@ class _ArSessionState extends State<_ArSession> {
         );
       case _Phase.simulation:
         return Stack(children: [
-          Positioned.fill(child: SimBench(bench: _bench, quarterTurns: _turns)),
+          Positioned.fill(
+            child: SimBench(
+              bench: _bench, quarterTurns: _turns,
+              avatarKey: _avatarKey, mood: _runner.mood, moodKey: _runner.moodKey, line: _runner.line ?? '',
+            ),
+          ),
           Positioned(
             left: 16,
             right: 16,

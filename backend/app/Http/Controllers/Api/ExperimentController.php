@@ -18,6 +18,7 @@ use App\Services\VoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class ExperimentController extends Controller
 {
@@ -240,8 +241,17 @@ class ExperimentController extends Controller
     {
         abort_unless($session->user_id === $request->user()->id, 403);
 
+        // NFR-05: a move kept while the network was down is sent again when it is back.
+        // If the first copy did arrive, its verdict is repeated and nothing is judged twice.
+        $request->validate(['move_id' => ['sometimes', 'uuid']]);
+        $seen = $request->filled('move_id') ? "move:{$session->id}:{$step->id}:".strtolower($request->input('move_id')) : null;
+
+        if ($seen && $answer = Cache::get($seen)) {
+            return response()->json($answer);
+        }
+
         if ($session->isComplete()) {
-            return response()->json(['message' => 'This session is already finished.'], 422);
+            return response()->json(['message' => 'This session is already finished.', 'code' => 'session_finished'], 422);
         }
 
         if ($refusal = $this->closed($request, $session)) {
@@ -293,7 +303,7 @@ class ExperimentController extends Controller
         // FR-06.3, FR-07.3: a move can finish a mission or earn a badge.
         $badges = $this->achievements->refresh($request->user());
 
-        return response()->json([
+        $answer = [
             'badges_awarded' => Badges::describe($badges),
             'outcome' => $verdict['outcome'],
             'category' => $verdict['category'],
@@ -307,7 +317,13 @@ class ExperimentController extends Controller
             'steps_completed' => $progress['steps_completed'],
             'step_count' => $progress['step_count'],
             'quiz_unlocked' => $progress['quiz_unlocked'],
-        ]);
+        ];
+
+        if ($seen) {
+            Cache::put($seen, $answer, now()->addDays(7));
+        }
+
+        return response()->json($answer);
     }
 
     /** What each kind must send (docs/experiment-engine.md, "action sent"). */

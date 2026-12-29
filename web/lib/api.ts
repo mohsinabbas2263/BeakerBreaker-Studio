@@ -15,6 +15,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The server could not be reached at all, as opposed to answering with an error. */
+export class NetworkError extends Error {
+  constructor() { super("No connection to the server. Check your internet."); }
+}
+
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("bb_token");
@@ -49,11 +54,18 @@ async function request<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new NetworkError();
+  }
+  // A proxy that answers for a server it cannot reach.
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new NetworkError();
 
   if (res.status === 401) {
     clearToken();
@@ -270,7 +282,8 @@ export type Mood = "point" | "happy" | "think" | "oops" | "worried" | "party";
 
 /** POST /sessions/{session}/steps/{step}/actions */
 export interface StepActionResponse {
-  outcome: "correct" | "partial" | "mistake" | "revealed";
+  /** "pending" is only ever set on this device: kept offline, not judged yet (lib/offline.ts). */
+  outcome: "correct" | "partial" | "mistake" | "revealed" | "pending";
   category: "procedure" | "safety" | "reagent" | "concept" | null;
   mistake_code: string | null;
   message: string | null;

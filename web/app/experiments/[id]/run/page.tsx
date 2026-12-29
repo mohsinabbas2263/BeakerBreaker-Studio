@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
+import OfflineNote from "@/components/game/OfflineNote";
 import Console from "@/components/lab3d/Console";
 import { sound } from "@/components/lab3d/sound";
 import { useBench } from "@/components/lab3d/useBench";
@@ -154,11 +155,13 @@ export default function ExperimentRunnerPage() {
           {detail.features?.voice && line && line !== KEEP_GOING_LINE && <VoiceButton stepId={current.id} text={line} />}
         </div>
 
-        <div className="mt-3.5">
+        <OfflineNote runner={runner} />
+
+        {!runner.awaiting && <div className="mt-3.5">
           {plain
             ? <div className="bg-white rounded-card shadow-card p-5"><GameStep key={current.id} step={current} progress={progress} reveal={reveal} lastMistake={lastMistake} busy={busy} onAct={a => void act(a)} /></div>
             : <Console key={current.id} step={current} reveal={reveal} busy={bench.busy} worldRef={bench.worldRef} play={bench.play} />}
-        </div>
+        </div>}
 
         {/* Ask AI (FR-03.7) */}
         <button type="button" onClick={() => setAskOpen(o => !o)} aria-expanded={askOpen} className="mt-3.5 text-[13px] font-800 text-[#0277bd] hover:underline">

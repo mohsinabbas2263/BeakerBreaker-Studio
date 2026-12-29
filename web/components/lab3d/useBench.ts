@@ -19,7 +19,9 @@ export function useBench(runner: ReturnType<typeof useGameRunner>) {
     try {
       const res = await runner.act(action);
       const world = worldRef.current;
-      if (res && world) await world.perform(action, res);
+      // Not judged yet, so the bench must not show whether it was right.
+      if (res?.outcome === "pending") world?.placed(res.progress);
+      else if (res && world) await world.perform(action, res);
       else if (!res && typeof action.item === "string") world?.drag(action.item, null);
       return res;
     } finally {

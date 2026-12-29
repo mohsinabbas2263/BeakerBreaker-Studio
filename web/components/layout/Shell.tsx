@@ -11,6 +11,7 @@ import { avatarSrc } from "@/lib/avatars";
 import Beaky from "@/components/ui/Beaky";
 import NotificationBell from "@/components/ui/NotificationBell";
 import { registerPushSubscription } from "@/lib/push";
+import OfflineSync from "@/components/layout/OfflineSync";
 
 const NAV = [
   { href: "/home",        icon: "🏠", label: "Home"        },
@@ -176,6 +177,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* ── Main content ── */}
       <main className="md:ml-[260px] min-h-screen pb-24 md:pb-6">
+        <OfflineSync />
         <div className="page-in">
           {children}
         </div>
