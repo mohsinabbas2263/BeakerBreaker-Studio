@@ -40,6 +40,9 @@ class ImportStudents extends Page implements HasForms
 
     public ?int $created = null;
 
+    /** Licensing: why a file without mistakes was still refused. */
+    public ?string $limitMessage = null;
+
     public function mount(): void
     {
         $this->form->fill();
@@ -87,9 +90,17 @@ class ImportStudents extends Page implements HasForms
         $result = $service->import($school, $contents, AdminScope::user());
 
         $this->rowErrors = $result['errors'];
-        $this->created = $result['errors'] === [] ? $result['created'] : null;
+        $this->limitMessage = $result['limit'] ?? null;
+        $this->created = $result['errors'] === [] && $this->limitMessage === null ? $result['created'] : null;
 
-        if ($result['errors'] === []) {
+        if ($this->limitMessage !== null) {
+            Notification::make()
+                ->title('Student limit reached')
+                ->body("Nothing was imported. {$this->limitMessage}")
+                ->danger()
+                ->persistent()
+                ->send();
+        } elseif ($result['errors'] === []) {
             $this->form->fill();
 
             Notification::make()

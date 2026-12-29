@@ -14,6 +14,13 @@
         </x-filament::section>
     @endif
 
+    @if ($limitMessage !== null)
+        <x-filament::section>
+            <x-slot name="heading">Student limit reached. Nothing was imported.</x-slot>
+            {{ $limitMessage }}
+        </x-filament::section>
+    @endif
+
     @if ($rowErrors !== [])
         <x-filament::section>
             <x-slot name="heading">Nothing was imported. These rows need fixing:</x-slot>

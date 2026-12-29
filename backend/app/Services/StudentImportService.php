@@ -30,7 +30,10 @@ class StudentImportService
     public const COLUMNS = ['name', 'email', 'class'];
 
     /**
-     * @return array{created:int, errors:list<array{line:int, messages:list<string>}>}
+     * "limit" is there only when every row is good but the licence has too few places.
+     * It is not a fault in the file, so it names no line.
+     *
+     * @return array{created:int, errors:list<array{line:int, messages:list<string>}>, limit?:string}
      */
     public function import(School $school, string $contents, ?User $actor): array
     {
@@ -50,10 +53,15 @@ class StudentImportService
         $places = $school->placesLeft();
 
         if ($places !== null && count($rows) > $places) {
-            return ['created' => 0, 'errors' => [[
-                'line' => $rows[$places]['line'],
-                'messages' => ['Limit reached: this file has '.count($rows)." students and your licence has {$places} places left. Increase the licence, or import fewer."],
-            ]]];
+            $students = count($rows) === 1 ? '1 student' : count($rows).' students';
+            $left = match ($places) {
+                0 => 'no places left',
+                1 => 'only 1 place left',
+                default => "only {$places} places left",
+            };
+
+            return ['created' => 0, 'errors' => [], 'limit' => "This file has {$students}, but your licence has {$left}. "
+                .($places === 0 ? 'Increase the licence to add more.' : 'Increase the licence, or import fewer students.')];
         }
 
         $classes = $school->classes()->pluck('id', 'title')
