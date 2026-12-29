@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Exceptions\StudentLimitReached;
+use App\Filament\Pages\ImportStudents;
 use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Services\StudentImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -86,11 +88,39 @@ class StudentLimitTest extends TestCase
 
         $result = $import("A,a@school.test,9-A\nB,b@school.test,9-A\nC,c@school.test,9-A\n");
         $this->assertSame(0, $result['created']);
-        $this->assertSame(4, $result['errors'][0]['line']);
-        $this->assertStringContainsString('2 places left', $result['errors'][0]['messages'][0]);
+        $this->assertSame([], $result['errors']);              // the file itself has no mistake
+        $this->assertSame('This file has 3 students, but your licence has only 2 places left. Increase the licence, or import fewer students.', $result['limit']);
         $this->assertSame(1, $this->school->studentCount());
 
         $this->assertSame(2, $import("A,a@school.test,9-A\nB,b@school.test,9-A\n")['created']);
+
+        $this->assertSame(
+            'This file has 1 student, but your licence has no places left. Increase the licence to add more.',
+            $import("C,c@school.test,9-A\n")['limit'],
+        );
+    }
+
+    /** The message on the screen says it is the licence, not a mistake in the file. */
+    public function test_the_import_page_says_that_the_limit_is_reached(): void
+    {
+        $this->student();
+        $upload = fn (string $rows) => UploadedFile::fake()->createWithContent('students.csv', "name,email,class\n{$rows}");
+
+        $page = Livewire::test(ImportStudents::class)
+            ->set('data.file', $upload("A,a@school.test,9-A\nB,b@school.test,9-A\nC,c@school.test,9-A\n"))
+            ->call('import')
+            ->assertNotified('Student limit reached')
+            ->assertSet('created', null)
+            ->assertSee('only 2 places left')
+            ->assertDontSee('These rows need fixing');
+        $this->assertSame(1, $this->school->studentCount());
+
+        // The file is taken away, a smaller one goes in, and the old message is gone.
+        $page->set('data.file', [])
+            ->set('data.file', $upload("A,a@school.test,9-A\n"))
+            ->call('import')
+            ->assertSet('created', 1)
+            ->assertDontSee('only 2 places left');
     }
 
     public function test_no_other_way_in_passes_the_limit(): void
