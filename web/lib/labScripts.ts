@@ -208,7 +208,7 @@ const S: Record<string, StepScript[]> = {
   ],
   "f10-standardise-hcl": [
     gear,
-    { set: "flask", from: { x: { show: 0, burette: 0 } }, to: { x: { show: 1, burette: 1 } } },
+    { set: "flask", from: { x: { show: 0, burette: 0, stand: 1 } }, to: { x: { show: 1, burette: 1 } } },
     { set: "flask", to: { level: 0.3, color: CLEAR }, pour: CLEAR },
     { set: "flask", to: { color: PINK } },
     { set: "flask", to: { level: 0.42, color: CLEAR }, pour: CLEAR },
@@ -419,7 +419,7 @@ const S: Record<string, StepScript[]> = {
   ],
   "n10-sodium-carbonate-molarity": [
     gear,
-    { set: "flask", from: { x: { show: 0, burette: 0 } }, to: { x: { show: 1, burette: 1 } } },
+    { set: "flask", from: { x: { show: 0, burette: 0, stand: 1 } }, to: { x: { show: 1, burette: 1 } } },
     { set: "flask", to: { level: 0.24, color: CLEAR }, pour: CLEAR },
     { set: "flask", to: { color: "#f3d24b" } },
     { set: "flask", to: { level: 0.44, color: "#ef8a2c" }, over: "#e2431e", pour: CLEAR },

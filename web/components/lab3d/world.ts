@@ -343,6 +343,13 @@ export class LabWorld {
 
   private finish(stage: Stage) { this.goal = stage.end; this.pace = 3.2 / Math.max(0.9, (stage.script.watch ?? 1.6) * 0.62); }
 
+  /** Pouring into vessel `i` of `n`: a rack's later tubes stay as they are until it is their turn. */
+  private reach(stage: Stage, i: number, n: number) {
+    this.finish(stage);
+    const { start, end } = stage;
+    if (i < n - 1 && end.tubes) this.goal = { ...start, tubes: end.tubes.map((t, j) => (j <= i ? t : start.tubes?.[j] ?? {})) };
+  }
+
   private tween(dur: number, fn: (k: number) => void): Promise<void> {
     return new Promise(done => { if (this.gone) return done(); this.tweens.push({ t: 0, dur, fn, done }); });
   }
@@ -384,7 +391,7 @@ export class LabWorld {
         const mouth = to.clone().add(A.set(0.008, 0.022, 0)), pose = mouth.clone().sub(lip);
         await this.fly(p, pose.clone().add(A.set(0.012, 0.03, 0)), 0.55, 0.5);
         await this.fly(p, pose, 0.35, tilt);
-        this.finish(stage);
+        this.reach(stage, targets.indexOf(to), targets.length);
         await this.pourFor(1.05, () => mouth, () => this.landing(to), p.prop.color, 0.0021);
       }
       await this.fly(p, p.home, 0.6);
@@ -465,7 +472,7 @@ export class LabWorld {
     for (const to of targets) {
       const mouth = to.clone().add(A.set(0.006, 0.02, 0)), pose = mouth.clone().sub(lip), from = node.position.clone(), r = node.rotation.z;
       await this.tween(0.8, k => { const e = ease(k); node.position.lerpVectors(from, pose, e); node.position.y += Math.sin(e * Math.PI) * 0.04; node.rotation.z = r + (tilt - r) * Math.max(0, e * 1.4 - 0.4); v.hold.x = 0; });
-      this.finish(stage);
+      this.reach(stage, i, targets.length);
       const start = 1 - i / targets.length, end = 1 - (i + 1) / targets.length;
       await this.pourFor(1.2, () => mouth, () => this.landing(to), color, 0.0019, k => { this.toolLevel = held * (start + (end - start) * k); });
       i++;
@@ -477,8 +484,12 @@ export class LabWorld {
   private toolLevel: number | null = null;
   private fillOf() { const c = this.step?.config; return c ? THREE.MathUtils.clamp((this.live.amount - (c.min ?? 0)) / ((c.max ?? 50) - (c.min ?? 0)), 0, 1) : 0; }
 
+  /** The vessel under a point: in a rack, the tube being filled. */
+  private vesselAt(to: THREE.Vector3): Vessel | undefined {
+    return this.set.vessels.find(o => Math.abs(this.local(o.group, B).x - to.x) < 0.02) ?? this.set.vessels[0];
+  }
   private landing(to: THREE.Vector3): THREE.Vector3 {
-    const v = this.set.vessels.find(o => Math.abs(this.local(o.group, B).x - to.x) < 0.02) ?? this.set.vessels[0];
+    const v = this.vesselAt(to);
     if (!v) return to.clone().setY(0.01);
     const at = this.local(v.group, new THREE.Vector3());
     return new THREE.Vector3(at.x, at.y + v.landY * v.group.scale.y + 0.001, at.z);
@@ -490,7 +501,7 @@ export class LabWorld {
       const land = to();
       this.stream.show(from(), land, r * Math.min(1, k * 8, (1 - k) * 8 + 0.05), color, this.time);
       sound().loop("pour", 1);
-      this.set.vessels[0]?.bump((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5);
+      this.vesselAt(land)?.bump((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5);
       if (Math.random() < 0.6) this.fx.emit({ pos: land, vel: new THREE.Vector3((Math.random() - 0.5) * 0.03, -0.02, (Math.random() - 0.5) * 0.03), life: 0.9, size: 0.012, grow: 1.4, alpha: 0.22, color, kind: "soft" });
       also?.(k);
     });
@@ -625,7 +636,7 @@ export class LabWorld {
       // Readable from across a table and on a small phone alike.
       const s = g.children[2], [sx, sy] = s.userData.size as number[], k = this.nameSize * THREE.MathUtils.clamp(camera.getWorldPosition(A).distanceTo(s.getWorldPosition(B)) / this.root.getWorldScale(new THREE.Vector3()).x / 0.85, 0.7, 2.6);
       s.scale.set(sx * k, sy * k, 1);
-      const w = g.userData.when as string | undefined; g.visible = !w || (this.look.x[w] ?? 0) > 0.5;
+      const w = g.userData.when as string | undefined; g.visible = !w || w.split("|").some(p => (this.look.x[p] ?? 0) > 0.5);
     }
 
     for (const p of this.props) {

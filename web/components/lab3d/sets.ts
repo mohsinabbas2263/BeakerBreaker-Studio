@@ -29,7 +29,7 @@ export interface BenchSet {
   /** Burette tap, 0 shut to 1 open. */
   tap?: (open: number) => void;
   tip?: THREE.Vector3;
-  /** What each piece is called: where it is, and which way its tag stands off. `when` names the part it needs. */
+  /** What each piece is called: where it is, and which way its tag stands off. `when` names the part it needs, or a|b for either. */
   names?: { text: string; at: THREE.Vector3; to: THREE.Vector3; when?: string }[];
 }
 
@@ -62,7 +62,7 @@ function namesFor(name: SetName, labels?: string[]): BenchSet["names"] {
     case "capillary": return [N("Capillary tube, sealed at the bottom", V(0.003, 0.1), V(0.07, 0.03)), N("Clamp stand", V(-0.08, 0.2, -0.02), V(-0.03, 0.02))];
     case "sublime": return [N("China dish", V(0.044, 0.137), V(0.068, 0.01)), N("Funnel, upside down", V(0.02, 0.17), V(0.07, 0.03), "funnel"), N("Cotton wool plug", V(0, 0.245), V(0.06, 0.02), "plug"), ...heat()];
     case "flametest": return [N("Bunsen burner", V(0.008, 0.045), V(0.075, -0.01)), N("Platinum wire", V(0.03, 0.105), V(0.055, 0.045), "wire"), N("Acid for cleaning", V(-0.09, 0.03), V(-0.03, 0.06))];
-    case "flask": return [N("Conical flask", V(0.03, 0.05), V(0.075, 0.01)), N("Burette", V(0, 0.42), V(0.06, 0.02), "burette"), N("Tap", V(0, 0.205), V(0.052, 0.012), "burette"), N("White tile", V(0.045, 0.004, 0.04), V(0.065, -0.006)), N("Clamp stand", V(-0.125, 0.5, -0.045), V(-0.03, 0.03), "burette")];
+    case "flask": return [N("Conical flask", V(0.03, 0.05), V(0.075, 0.01)), N("Burette", V(0, 0.42), V(0.06, 0.02), "burette"), N("Tap", V(0, 0.205), V(0.052, 0.012), "burette"), N("White tile", V(0.045, 0.004, 0.04), V(0.065, -0.006)), N("Clamp stand", V(-0.125, 0.5, -0.045), V(-0.03, 0.03), "stand|burette")];
     case "syringe": return [N("Conical flask", V(0.02, 0.06), V(-0.085, 0.01)), N("Delivery tube", V(0.018, 0.165), V(-0.03, 0.04)), N("Gas syringe", V(0.15, 0.18), V(0.02, 0.04))];
     case "evap": return [N("Evaporating dish", V(0.044, 0.137), V(0.068, 0.03)), ...heat()];
     case "filter": return [N("Funnel", V(0.028, 0.19), V(0.058, 0.02)), N("Filter paper", V(-0.02, 0.2), V(-0.03, 0.045)), N("Beaker", V(0.037, 0.06), V(0.06, 0.012)), N("Ring stand", V(-0.1, 0.28, -0.03), V(-0.04, 0.02))];
@@ -240,8 +240,10 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
       valve.add(key);
       valve.position.set(0, Y - 0.01, 0);
       const jet = mesh(cyl(0.0036, 0.0013, 0.042, 20, true), glassMaterial(0xe9f6f8, 1.6), 0, Y - 0.038, 0, false);
-      rig.add(stand, a1, a2, bur.group, valve, jet);
-      root.add(rig);
+      // The stand with its empty clamps is there before the burette goes in it.
+      const post = new THREE.Group(); post.add(stand, a1, a2);
+      rig.add(bur.group, valve, jet);
+      root.add(post, rig);
       const ice = new Vessel({ inner: [[0, 0], [0.07, 0], [0.074, 0.004], [0.076, 0.045]].map(([x, y]) => new THREE.Vector2(x, y)), wall: 0.0016, lip: 0.002, height: 0.045, fillTop: 0.04 });
       ice.setLiquid(0.8, new THREE.Color("#d3ecf6")); ice.setSolid(0.9, new THREE.Color("#e8f6fc"), "cubes");
       root.add(ice.group);
@@ -257,7 +259,8 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
           fill(v, l);
           show(flask, l.x.show);
           show(rig, l.x.burette, 0);
-          const on = (l.x.burette ?? 0) > 0.5;
+          show(post, Math.max(l.x.stand ?? 0, l.x.burette ?? 0), 0);
+          const on = Math.max(l.x.stand ?? 0, l.x.burette ?? 0) > 0.5;
           this.focus.y = on ? 0.245 : 0.075; this.height = on ? 0.5 : 0.2;
           // Nothing is poured in under a burette: the flask stands to one side first.
           const aside = l.x.aside ?? 0, fx = aside * 0.085, fz = aside * 0.045;
@@ -268,7 +271,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
           const s = l.x.swirl ?? 0;
           flask.position.set(fx + Math.cos(t * 9) * 0.004 * s, 0.0045, fz + Math.sin(t * 9) * 0.004 * s);
           if (s > 0.1) v.bump(Math.cos(t * 9) * 0.16 * s, Math.sin(t * 9) * 0.16 * s);
-          if (on) bur.setLiquid(l.x.titre ?? 0.96, titrant);
+          if (rig.visible) bur.setLiquid(l.x.titre ?? 0.96, titrant);
         },
       };
     }
