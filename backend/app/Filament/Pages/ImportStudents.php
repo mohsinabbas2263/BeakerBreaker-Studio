@@ -94,7 +94,7 @@ class ImportStudents extends Page implements HasForms
 
             Notification::make()
                 ->title("{$result['created']} students added to {$school->name}")
-                ->body('Each one has been sent a welcome email with a link to choose a password.')
+                ->body('Students with a working email get a link to choose a password. For the others, use Users, then "Sign-in codes".')
                 ->success()
                 ->send();
         } else {

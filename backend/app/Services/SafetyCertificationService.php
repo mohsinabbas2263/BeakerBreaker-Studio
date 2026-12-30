@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Certificate;
 use App\Models\SafetyAttempt;
 use App\Models\SafetyTierQuestion;
@@ -143,15 +144,32 @@ class SafetyCertificationService
             }
         }
 
-        return DB::transaction(fn () => Certificate::create([
-            'user_id' => $user->id,
-            'certificate_reference' => $this->reference(),
-            'tier1_score' => $best[1],
-            'tier2_score' => $best[2],
-            'tier3_score' => $best[3],
-            'tier4_score' => $best[4],
-            'issued_on' => now()->toDateString(),
-        ]));
+        return DB::transaction(function () use ($user, $best) {
+            // Two submissions at the same moment must not issue two: a certificate can
+            // never be taken back (FR-02.8). The student's row is held while it is made.
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            if ($existing = Certificate::where('user_id', $user->id)->first()) {
+                return $existing;
+            }
+
+            $certificate = Certificate::create([
+                'user_id' => $user->id,
+                'certificate_reference' => $this->reference(),
+                'tier1_score' => $best[1],
+                'tier2_score' => $best[2],
+                'tier3_score' => $best[3],
+                'tier4_score' => $best[4],
+                'issued_on' => now()->toDateString(),
+            ]);
+
+            // FR-10.8: every certificate issue is on the permanent record.
+            AuditLog::record($user->id, 'certificate.issued', "certificate:{$certificate->certificate_reference}", [
+                'user_id' => $user->id,
+            ], request()->ip());
+
+            return $certificate;
+        });
     }
 
     /** FR-02.7: a unique identifier, readable aloud in a classroom. */

@@ -6,6 +6,7 @@ use App\Models\Reward;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\Badges;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,7 +27,7 @@ class RewardService
             return 0;                                   // FR-06.4: nothing may subtract
         }
 
-        return DB::transaction(function () use ($user, $points, $sourceType, $sourceId) {
+        return $this->withProfile($user, function (StudentProfile $profile) use ($user, $points, $sourceType, $sourceId) {
             Reward::create([
                 'user_id' => $user->id,
                 'reward_type' => 'points',
@@ -36,7 +37,6 @@ class RewardService
                 'awarded_at' => now(),
             ]);
 
-            $profile = StudentProfile::firstOrCreate(['user_id' => $user->id]);
             $profile->total_points += $points;
             $profile->rank_level = max(
                 $profile->rank_level,                   // FR-06.4: rank never falls
@@ -51,13 +51,39 @@ class RewardService
     /** FR-04.3: the experiment's points, once only, on the first pass at 80 or above. */
     public function awardExperimentPointsOnce(User $user, int $experimentId, int $points): int
     {
-        $already = Reward::where('user_id', $user->id)
-            ->where('reward_type', 'points')
-            ->where('source_type', 'experiment')
-            ->where('source_id', $experimentId)
-            ->exists();
+        return $this->awardPointsOnce($user, $points, 'experiment', $experimentId);
+    }
 
-        return $already ? 0 : $this->awardPoints($user, $points, 'experiment', $experimentId);
+    /**
+     * Points for something that pays only once. The check and the award happen under
+     * one lock, so submissions sent at the same moment cannot each be paid.
+     */
+    public function awardPointsOnce(User $user, int $points, string $sourceType, int $sourceId): int
+    {
+        return $this->withProfile($user, function () use ($user, $points, $sourceType, $sourceId) {
+            $already = Reward::where('user_id', $user->id)
+                ->where('reward_type', 'points')
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->exists();
+
+            return $already ? 0 : $this->awardPoints($user, $points, $sourceType, $sourceId);
+        });
+    }
+
+    /**
+     * Runs $work while holding this student's profile row, so two requests never add
+     * to the same old total (FR-06.4: a lost addition is a loss of points). The row is
+     * made before the transaction starts, so the reads inside it see what the request
+     * that held the lock before this one wrote.
+     */
+    private function withProfile(User $user, \Closure $work): int
+    {
+        StudentProfile::firstOrCreate(['user_id' => $user->id]);
+
+        return DB::transaction(fn () => $work(
+            StudentProfile::where('user_id', $user->id)->lockForUpdate()->firstOrFail()
+        ));
     }
 
     /** FR-06.3: returns false when the student already holds the badge. */
@@ -69,13 +95,17 @@ class RewardService
             return false;
         }
 
-        Reward::create([
-            'user_id' => $user->id,
-            'reward_type' => 'badge',
-            'badge_code' => $badgeCode,
-            'points_awarded' => 0,
-            'awarded_at' => now(),
-        ]);
+        try {
+            Reward::create([
+                'user_id' => $user->id,
+                'reward_type' => 'badge',
+                'badge_code' => $badgeCode,
+                'points_awarded' => 0,
+                'awarded_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return false;                               // another request gave it a moment ago
+        }
 
         return true;
     }

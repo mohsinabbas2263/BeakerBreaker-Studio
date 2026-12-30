@@ -8,7 +8,9 @@
 
 function securityHeaders({ dev }) {
   const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
-  const apiOrigin = new URL(api).origin;
+  // A school server (docs/school-server.md) serves the portal and the API from one
+  // address, so the build uses "/api" and 'self' already covers it.
+  const apiOrigin = api.startsWith("/") ? "" : ` ${new URL(api).origin}`;
 
   // FR-09.3: Pusher's websocket (and its fallback) for the teacher's live class view,
   // only when a Pusher key is set.
@@ -25,12 +27,12 @@ function securityHeaders({ dev }) {
     "default-src 'self'",
     // Next.js writes small inline scripts for hydration; dev mode also needs eval.
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
-    `img-src 'self' data: blob: ${apiOrigin}`,
-    `connect-src 'self' ${apiOrigin}${pusher}${dev ? " ws:" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    `img-src 'self' data: blob:${apiOrigin}`,
+    `connect-src 'self'${apiOrigin}${pusher}${dev ? " ws:" : ""}`,
     "worker-src 'self' blob:",
-    `media-src 'self' blob: data: ${apiOrigin}${assetOrigin}`,
+    `media-src 'self' blob: data:${apiOrigin}${assetOrigin}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

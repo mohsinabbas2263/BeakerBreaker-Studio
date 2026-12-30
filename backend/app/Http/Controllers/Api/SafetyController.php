@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\SafetyTierQuestion;
 use App\Services\AchievementService;
 use App\Services\RewardService;
+use App\Support\AttemptTicket;
 use App\Support\Badges;
 use App\Services\SafetyCertificationService;
 use Illuminate\Http\JsonResponse;
@@ -110,7 +111,7 @@ class SafetyController extends Controller
     public function submit(Request $request, int $tier): JsonResponse
     {
         $validated = $request->validate([
-            'answers'          => ['present', 'array'],
+            'answers'          => ['present', 'array', 'max:100'],
             'answers.*'        => ['required', 'integer', 'min:0', 'max:9'],
             '_safety_session'  => ['required', 'string', 'max:40'],
         ]);
@@ -119,7 +120,7 @@ class SafetyController extends Controller
 
         // Single use: an attempt can be submitted once, by the student it was drawn for,
         // for the tier it was drawn from.
-        $record = cache()->pull(self::attemptKey($validated['_safety_session']));
+        $record = AttemptTicket::take(self::attemptKey($validated['_safety_session']), self::ATTEMPT_TTL_SECONDS);
 
         if (! is_array($record) || $record['user_id'] !== $user->id || $record['tier'] !== $tier) {
             return response()->json([
@@ -146,16 +147,8 @@ class SafetyController extends Controller
         // FR-06.1: points for passing a tier. Never for the time it took (FR-06.2).
         $pointsAwarded = 0;
         if ($attempt->passed) {
-            $alreadyPassed = $user->safetyAttempts()
-                ->where('tier_number', $tier)
-                ->where('passed', true)
-                ->where('id', '!=', $attempt->id)
-                ->exists();
-
-            if (! $alreadyPassed) {
-                $pointsAwarded = $this->rewards->awardPoints($user, 100, 'safety_tier', $tier);
-                $this->rewards->awardBadge($user, "safety_tier_{$tier}");
-            }
+            $pointsAwarded = $this->rewards->awardPointsOnce($user, 100, 'safety_tier', $tier);
+            $this->rewards->awardBadge($user, "safety_tier_{$tier}");
         }
 
         $this->rewards->recordActivity($user);

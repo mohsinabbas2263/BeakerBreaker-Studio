@@ -46,6 +46,16 @@ class StudentImportService
             return ['created' => 0, 'errors' => $errors];
         }
 
+        // Licensing: all of them fit, or none is made (FR-10.3).
+        $places = $school->placesLeft();
+
+        if ($places !== null && count($rows) > $places) {
+            return ['created' => 0, 'errors' => [[
+                'line' => $rows[$places]['line'],
+                'messages' => ['Limit reached: this file has '.count($rows)." students and your licence has {$places} places left. Increase the licence, or import fewer."],
+            ]]];
+        }
+
         $classes = $school->classes()->pluck('id', 'title')
             ->mapWithKeys(fn ($id, $title) => [mb_strtolower(trim($title)) => $id]);
 

@@ -1,0 +1,38 @@
+# What never goes into a Docker image. Without this file, COPY backend/ put
+# backend/.env, with every secret of the server, inside the image (SR-06).
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/serviceAccountKey.json
+.git
+.github
+
+backend/vendor
+backend/tests
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/*
+backend/bootstrap/cache/*.php
+!backend/storage/**/.gitignore
+backend/database/*.sqlite
+backend/public/css/filament
+backend/public/js/filament
+
+web/node_modules
+web/.next
+web/out
+web/firebase.json
+web/school-headers.conf
+
+deploy/backups
+deploy/school/*.crt
+backups-copy
+mobile
+FYP
+Documentation
+docs
+Beaker Breakers Studio (2)

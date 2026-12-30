@@ -13,3 +13,6 @@ npm-debug.log*
 /firebase.json
 /.firebase
 firebase-debug.log*
+
+# Written by scripts/build-school.mjs for a school server.
+/school-headers.conf

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import AuthCard, { buttonClass, buttonStyle, inputClass, labelClass } from "@/components/layout/AuthCard";
 import { api, ApiError } from "@/lib/api";
 
@@ -38,7 +39,7 @@ export default function ForgotPasswordPage() {
           The link works once and expires in 60 minutes.
         </p>
         <p className="text-xs text-muted font-700 text-center mt-4">
-          No email? Check your spam folder, or ask your teacher or school administrator to reset it.
+          No email? Check your spam folder, or ask your school administrator for a sign-in code.
         </p>
       </AuthCard>
     );
@@ -67,6 +68,11 @@ export default function ForgotPasswordPage() {
           {loading ? "Sending…" : "Send reset link"}
         </button>
       </form>
+
+      <p className="text-xs text-muted font-700 text-center mt-4">
+        No email at your school? Ask your school administrator for a sign-in code, then{" "}
+        <Link href="/sign-in-code" className="text-blue-d hover:underline">use it here</Link>.
+      </p>
     </AuthCard>
   );
 }
