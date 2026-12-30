@@ -109,7 +109,7 @@ bash deploy/school/setup.sh --ip 192.168.1.10 --backups /media/usb/beaker
 ```
 
 It makes every password and key itself, builds and starts the system, loads the safety
-questions and the 36 experiments (no demo accounts), checks the encryption and makes a first
+questions and the 44 experiments (no demo accounts), checks the encryption and makes a first
 backup. Without `--backups` they go to `deploy/backups/` on the same disk, which does not
 survive a broken disk.
 

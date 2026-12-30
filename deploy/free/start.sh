@@ -6,7 +6,7 @@ cd /var/www/html
 php artisan optimize
 # New tables, and row level security on all of them (App\Support\PostgresLockdown).
 php artisan migrate --force
-# First start, or one that was cut short: the safety questions and the 36 experiments.
+# First start, or one that was cut short: the safety questions and the 44 experiments.
 # No demo school. The mark is made last, so a half-filled database is filled again.
 if [ "$(php artisan tinker --execute="echo Cache::store('database')->get('content-loaded', 'no');" | tail -n 1)" != yes ]; then
     php artisan db:seed --force

@@ -34,9 +34,9 @@ for _ in $(seq 90); do get -f -o /dev/null http://127.0.0.1:10000/up && break; s
 get -f -o /dev/null http://127.0.0.1:10000/up || bad "the server did not start"
 ok "the server starts on an empty database"
 
-[ "$(sql bb_free_check 'select count(*) from experiments where is_published')" = 36 ] || bad "the 36 experiments are not there"
+[ "$(sql bb_free_check 'select count(*) from experiments where is_published')" = 44 ] || bad "the 44 experiments are not there"
 [ "$(sql bb_free_check 'select count(*) from users')" = 0 ] || bad "there are accounts nobody made (FR-01.6)"
-ok "36 experiments, no accounts"
+ok "44 experiments, no accounts"
 
 [ "$(sql bb_free_check "select count(*) from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and not relrowsecurity")" = 0 ] || bad "a table has no row level security"
 ok "row level security on every table"

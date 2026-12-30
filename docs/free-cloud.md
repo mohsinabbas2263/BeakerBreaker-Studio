@@ -97,7 +97,7 @@ Do the "Once" part of `docs/deploy.md`, section 6. The address is `https://<proj
 3. Render → **New → Blueprint** → this repository. It reads `render.yaml` and asks for:
    `APP_KEY`; `APP_URL` (`https://<service name>.onrender.com`); `FRONTEND_URL` (step 2, no
    slash at the end); `DB_URL` (step 1).
-4. The first start makes the tables and loads the 36 experiments. Then
+4. The first start makes the tables and loads the 44 experiments. Then
    `https://<service>.onrender.com/up` answers.
 
 Updates: **Manual Deploy**. Nothing is deployed by itself.

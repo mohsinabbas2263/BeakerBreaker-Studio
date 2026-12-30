@@ -115,7 +115,7 @@ docker compose up -d --remove-orphans
 
 say "Preparing the database"
 docker compose exec -T app php artisan migrate --force
-# The safety questions and the 36 experiments. Not the demo school: production never gets it.
+# The safety questions and the 44 experiments. Not the demo school: production never gets it.
 if [ "$(docker compose exec -T app php artisan tinker --execute='echo \App\Models\Experiment::count();' | tr -dc 0-9)" = 0 ]; then
     docker compose exec -T app php artisan db:seed --force
 fi
