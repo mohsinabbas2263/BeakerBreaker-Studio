@@ -204,8 +204,8 @@ export default function LabView(p: Props) {
 
       const q = props.current, set = world.set, freeW = Math.max(120, w - q.inset.right), freeH = Math.max(120, h - q.inset.bottom - q.inset.top);
       const kind = q.steps[q.index]?.kind, tray = kind === "choose" || kind === "place";
-      // Empty places waiting for apparatus must be in the picture too.
-      const top = kind === "place" ? Math.max(0, ...(q.steps[q.index].config.zones ?? []).map(z => set.zones[z]?.y ?? 0)) + 0.05 : 0;
+      // Empty places waiting for apparatus must be in the picture too, and so must the hand.
+      const top = kind === "place" ? Math.max(0, ...(q.steps[q.index].config.zones ?? []).map(z => set.zones[z]?.y ?? 0)) + 0.05 : q.showcase ? 0 : world.reachY;
       const needW = Math.max(set.width, tray ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 + 0.04 : 0, kind === "measure" ? 0.4 : 0), needH = Math.max(set.height, set.focus.y * 1.9, top * 1.06) + (tray ? 0.09 : 0);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const upright = h > w * 1.15;
