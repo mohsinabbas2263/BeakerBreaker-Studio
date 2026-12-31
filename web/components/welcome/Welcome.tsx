@@ -17,8 +17,8 @@ const SALTS = [
   { key: "copper", name: "Copper", colour: "blue-green", dot: "#2FAFD8" },
 ] as const;
 
-const PHONE = { href: "tel:+923005429117", label: "+92 300 5429117" };
-const WHATSAPP = "https://wa.me/923005429117";
+const PHONE = { href: "tel:+923069879036", label: "+92 306 9879036" };
+const WHATSAPP = "https://wa.me/923069879036";
 const EMAIL = "morabimergesolutions@gmail.com";
 const TEAM = [
   { name: "Syed Mohsin Abbas", work: "Server, security, all the diagrams and part of the documentation", email: "mohsinabbas2263@gmail.com" },
