@@ -100,6 +100,7 @@ function ArPageInner() {
   const stageRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const showRef = useRef<LabWorld | null>(null);
   const liveRef = useRef<LiveBench | null>(null);
@@ -112,6 +113,13 @@ function ArPageInner() {
   const pickRef = useRef(bench.pick);
   pickRef.current = bench.pick;
   const index = Math.min(done, Math.max(total - 1, 0));
+
+  // Opened for one experiment (?exp=): show it in the list, which scrolls by itself on a laptop.
+  const listed = !!list?.length;
+  useEffect(() => {
+    const box = listRef.current, on = box?.querySelector<HTMLElement>("[aria-checked=true]");
+    if (box && on) box.scrollTop += on.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
+  }, [listed]);
 
   // ── What this device can do, so the menu promises only that ─────────────────
   useEffect(() => {
@@ -303,17 +311,19 @@ function ArPageInner() {
   const main = "w-full py-3.5 rounded-2xl font-fredoka font-600 text-white text-lg bg-[#0277bd] hover:bg-[#01669f] shadow-md disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50";
   const selector = (
     <Shell>
-      <div className="p-4 md:p-6 max-w-5xl mx-auto">
+      {/* On a laptop the page is as tall as the window (less the 1.5rem Shell leaves below it): the
+          list scrolls by itself and the bench stays in sight while the student tries others. */}
+      <div className="p-4 md:p-6 lg:py-4 max-w-5xl mx-auto lg:flex lg:flex-col lg:h-[calc(100dvh-1.5rem)] lg:min-h-[500px] lg:max-h-[860px]">
         <h1 className="font-fredoka font-600 text-2xl text-ink">AR Lab</h1>
-        <p className="text-sub font-700 text-sm mt-1 max-w-[60ch]">
+        <p className="text-sub font-700 text-sm mt-1 max-w-[60ch] lg:max-w-none">
           {canLive === null ? "Put a full-size laboratory bench on your own table."
             : canLive ? "This device can stand a full-size laboratory bench on your own table."
               : "This device has no live AR, so the bench stands in your camera picture instead. Same experiment, same controls."}
         </p>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1.45fr_1fr] items-start">
-          <section className="bg-white rounded-card shadow-card overflow-hidden" aria-label="Your bench">
-            <div className="relative h-[300px] sm:h-[400px] bg-[#c4e7f5]">
+        <div className="mt-5 lg:mt-3 grid gap-5 lg:grid-cols-[1.45fr_1fr] items-start lg:flex-1 lg:min-h-0 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
+          <section className="bg-white rounded-card shadow-card overflow-hidden lg:flex lg:flex-col" aria-label="Your bench">
+            <div className="relative h-[300px] sm:h-[400px] lg:h-auto lg:flex-1 lg:min-h-0 bg-[#c4e7f5]">
               {selected && preview && !no3d
                 ? <LabView key={selected.id} slug={selected.slug} steps={preview.steps} index={0} progress={{}} reveal={null} busy worldRef={showRef} onPick={() => {}}
                            inset={{ right: 0, bottom: 0, top: 0 }} showcase guide={{ avatar: user?.avatar_key, mood: "point", line: "", key: 0 }} onFail={() => setNo3d(true)} onReady={() => setReady(true)} />
@@ -321,7 +331,7 @@ function ArPageInner() {
               {!no3d && (list === null || (selected && !selected.locked && (!ready || !preview))) && <LabSkeleton panel={false} />}
               {(no3d || selected?.locked) && <div className="absolute inset-0 flex items-center justify-center text-7xl" aria-hidden>{selected?.emoji ?? "⚗️"}</div>}
             </div>
-            <div className="p-5 space-y-3">
+            <div className="p-5 lg:py-4 space-y-3">
               {selected ? (
                 <div>
                   <h2 className="font-fredoka font-600 text-lg text-ink">{selected.title}</h2>
@@ -339,8 +349,9 @@ function ArPageInner() {
             </div>
           </section>
 
-          <section aria-label="Choose an experiment">
+          <section aria-label="Choose an experiment" className="lg:flex lg:flex-col lg:min-h-0">
             <h2 className="font-fredoka font-600 text-base text-ink mb-2.5">Choose an experiment</h2>
+            <div ref={listRef} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:-m-1 lg:p-1 lg:pr-3">
             {list === null ? (
               <Loading label="Loading experiments" className="space-y-2.5">{[0, 1, 2, 3].map(i => <Bone key={i} className="h-[72px] !rounded-2xl" />)}</Loading>
             ) : list.length === 0 ? (
@@ -368,6 +379,7 @@ function ArPageInner() {
               <p className="mt-1 text-[#3f5566]">{canLive
                 ? "Use a well-lit table with some pattern on it, and move the phone slowly from side to side. Then slide the bench with one finger, and turn or resize it with two."
                 : "Stand the bench on an empty part of your table in the picture. Drag to turn it and pinch or scroll to resize it. On a phone it stays on its spot while you move around it. A table with some pattern on it, or an open book beside the bench, holds it best."}</p>
+            </div>
             </div>
           </section>
         </div>
