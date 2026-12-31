@@ -106,7 +106,7 @@ export interface User {
   display_name: string;
   email: string;
   role: string;
-  avatar_key: string;
+  avatar_key: string | null;
   total_points: number;
   rank_level: number;
   rank_name: string;
@@ -127,7 +127,7 @@ export interface LoginResponse {
 
 export interface Profile {
   display_name: string;
-  avatar_key: string;
+  avatar_key: string | null;
   total_points: number;
   rank_level: number;
   rank_name: string;
@@ -387,7 +387,7 @@ export interface QuizSubmitResponse {
 export interface LeaderboardRow {
   position: number;
   display_name: string;
-  avatar_key: string;
+  avatar_key: string | null;
   rank_level: number;
   rank_name: string;
   total_points: number;

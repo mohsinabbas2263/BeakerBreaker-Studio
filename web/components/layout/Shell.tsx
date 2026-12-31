@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
+import ChooseAvatar from "@/components/layout/ChooseAvatar";
 import Beaky from "@/components/ui/Beaky";
 import NotificationBell from "@/components/ui/NotificationBell";
 import { registerPushSubscription } from "@/lib/push";
@@ -58,6 +59,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <ShellSkeleton />
     );
   }
+
+  // First sign-in: the student picks who they are in the lab before anything else.
+  if (user.role === "student" && !user.avatar_key) return <ChooseAvatar name={user.display_name} />;
 
   const avatar = avatarSrc(user.avatar_key);
 

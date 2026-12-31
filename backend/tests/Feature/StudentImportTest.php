@@ -55,6 +55,8 @@ class StudentImportTest extends TestCase
         $ayesha = User::where('email', 'ayesha@pilot.test')->firstOrFail();
         $this->assertSame($this->school->id, $ayesha->school_id);
         $this->assertSame('Class 9-A', $ayesha->profile->schoolClass->title);
+        // The student chooses an avatar at the first sign-in; nobody is given one.
+        $this->assertNull($ayesha->avatar_key);
         $this->assertSame('Class 10-B', User::where('email', 'bilal@pilot.test')->first()->profile->schoolClass->title);
         Notification::assertSentTo($ayesha, WelcomeNotification::class);
         // FR-10.8: one entry per account and one for the file.

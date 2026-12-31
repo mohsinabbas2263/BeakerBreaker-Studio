@@ -226,7 +226,8 @@ so every client shows the same words (`FR-06.3`).
 
 ### `PATCH /profile`
 `display_name` and `avatar_key` only. `avatar_key` must be one of
-`avatar-girl1`, `avatar-girl2`, `avatar-boy1`, `avatar-boy2` (`User::AVATARS`);
+`avatar-girl1`, `avatar-girl2`, `avatar-boy1`, `avatar-boy2` (`User::AVATARS`), and is
+`null` until the student chooses one, which the portal asks for at the first sign-in;
 anything else is a 422.
 
 `display_name` is the name classmates see on the leaderboard (`FR-07.1`). Spaces

@@ -90,9 +90,9 @@ class UserResource extends Resource
             Forms\Components\Select::make('avatar_key')
                 ->label('Avatar')
                 ->options(User::AVATARS)
-                ->default('avatar-girl1')
+                ->placeholder('Chosen by the student')
                 ->native(false)
-                ->helperText('The student can change it later on their profile.'),
+                ->helperText('Leave empty: a student chooses at the first sign-in, and can change it later on their profile.'),
 
             Forms\Components\TextInput::make('email')
                 ->email()
