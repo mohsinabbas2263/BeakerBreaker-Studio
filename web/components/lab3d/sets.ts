@@ -42,10 +42,21 @@ function show(o: THREE.Object3D, k: number | undefined, d = 1) {
 }
 function fill(v: Vessel, l: Drawn) { v.setLiquid(l.level, l.color, l.cloud); v.setSolid(l.solid, l.solidColor, l.solidKind); }
 
-function burner(root: THREE.Group, x = 0, z = 0) {
-  const g = burnerBody(), flame = new Flame();
-  flame.mesh.position.y = 0.071;
-  g.add(flame.mesh);
+/** The burner's mouth, in metres above the bench. */
+const MOUTH = 0.071;
+/** Heating on a tripod: the flame stops under the wire gauze and spreads out below it. */
+function underGauze(root: THREE.Group) {
+  // A shorter burner than the open one leaves the flame room to be seen under the gauze.
+  const b = burner(root, 0, 0, 0.6);
+  b.flame.meets(0.107 - MOUTH * 0.6, [[0.003, -0.011], [0.0075, -0.0065], [0.013, -0.003], [0.021, -0.0012], [0.03, -0.0004], [0.041, 0]]);
+  return b;
+}
+
+function burner(root: THREE.Group, x = 0, z = 0, tall = 1) {
+  const g = new THREE.Group(), body = burnerBody(), flame = new Flame();
+  body.scale.y = tall;
+  flame.mesh.position.y = MOUTH * tall;
+  g.add(body, flame.mesh);
   g.position.set(x, 0, z);
   root.add(g);
   return { g, flame };
@@ -103,7 +114,10 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
       hold.add(v.group);
       hold.position.set(0, y + 0.105, 0);
       root.add(hold);
-      const b = burner(root, 0.012, 0);
+      const b = burner(root);
+      // The flame wraps the round end of the tube and licks up its sides.
+      const R = 0.0139, round: [number, number][] = [0.12, 0.4, 0.75, 1.15, 1.5].map(a => [Math.sin(a) * R, -Math.cos(a) * R]);
+      const wrap: [number, number][] = [...round, [R, 0.008], [R + 0.0006, 0.018], [R + 0.0012, 0.03]];
       const dew = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0011, 8, 6), glassMaterial(0xffffff, 2.6), 46);
       const m = new THREE.Matrix4();
       for (let i = 0; i < 46; i++) { const a = i * 2.4, s = 0.6 + ((i * 7) % 10) / 9; dew.setMatrixAt(i, m.makeScale(s, s, s).setPosition(Math.cos(a) * 0.0119, 0.095 + ((i * 29) % 46) / 46 * 0.05, Math.sin(a) * 0.0119)); }
@@ -126,6 +140,10 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
           show(b.g, l.x.burner, 0);
           hold.rotation.z = (l.x.tilt ?? 0) * 0.3;
           v.hold.x = -Math.tan(hold.rotation.z);
+          // The burner stands under the round end, wherever the tube leans to.
+          const lean = hold.rotation.z, middle = y + 0.105 - Math.cos(lean) * 0.0925;
+          b.g.position.x = Math.sin(lean) * 0.0925;
+          b.flame.meets(middle - R - MOUTH, wrap, middle - MOUTH); b.flame.lean(lean);
           dew.visible = (l.x.dew ?? 0) > 0.03;
           dew.count = Math.round(46 * Math.min(1, l.x.dew ?? 0));
           dew.position.y = -(l.x.dew ?? 0) * 0.004;
@@ -139,7 +157,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
     }
 
     case "beaker": {
-      const v = new Vessel("beaker"), stand = tripod(), b = burner(root), top = new THREE.Group(), T = 0.111;
+      const v = new Vessel("beaker"), stand = tripod(), b = underGauze(root), top = new THREE.Group(), T = 0.111;
       v.group.add(graduations({ radius: 0.0392, y0: 0.012, y1: 0.078, min: 0, max: 250, major: 50, minor: 25, segment: 0.8 }));
       top.add(v.group);
       const th = thermometer(), arm = clampArm(0.115, 0.004), post = clampStand(0.4);
@@ -274,7 +292,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
     }
 
     case "evap": {
-      const v = new Vessel("dish", porcelain()), stand = tripod(), b = burner(root);
+      const v = new Vessel("dish", porcelain()), stand = tripod(), b = underGauze(root);
       v.group.position.y = 0.112;
       root.add(stand, v.group);
       return { ...base, vessels: [v], flame: b.flame, drop: V(0, 0.16), focus: V(0, 0.1), height: 0.24, width: 0.34, pitch: 0.56, draw(l) { fill(v, l); } };
@@ -291,7 +309,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
     }
 
     case "sublime": {
-      const v = new Vessel("dish", porcelain()), stand = tripod(), b = burner(root), f = new THREE.Group(), glass = funnel(), Y = 0.112;
+      const v = new Vessel("dish", porcelain()), stand = tripod(), b = underGauze(root), f = new THREE.Group(), glass = funnel(), Y = 0.112;
       v.group.position.y = Y;
       glass.rotation.x = Math.PI; f.add(glass); f.scale.setScalar(1.12); f.position.y = Y + 0.066;
       const plug = cotton(0.0075); plug.position.y = Y + 0.066 + 0.055;
@@ -364,7 +382,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
     }
 
     case "distil": {
-      const v = new Vessel("round"), stand = tripod(), b = burner(root), Y = 0.113;
+      const v = new Vessel("round"), stand = tripod(), b = underGauze(root), Y = 0.113;
       v.group.position.y = Y; root.add(stand, v.group);
       const post = clampStand(0.42); post.position.set(-0.1, 0, -0.035);
       const hold = clampArm(0.106, 0.014); hold.position.set(-0.1, Y + 0.1, -0.035); hold.rotation.y = -0.34;

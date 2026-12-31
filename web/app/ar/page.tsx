@@ -361,7 +361,7 @@ function ArPageInner() {
                 {list.map(e => {
                   const on = e.id === selectedId;
                   return (
-                    <button key={e.id} type="button" role="radio" aria-checked={on} disabled={e.locked} onClick={() => { setReady(false); setChosen(e.id); }}
+                    <button key={e.id} type="button" role="radio" aria-checked={on} disabled={e.locked} onClick={() => { if (on) return; setReady(false); setChosen(e.id); }}
                             className={`w-full flex items-center gap-3 text-left p-3.5 rounded-2xl border-2 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50
                                         ${on ? "border-blue-d bg-sky" : "border-transparent bg-white shadow-sm hover:border-blue/40"}`}>
                       <span className="text-3xl" aria-hidden>{e.emoji}</span>

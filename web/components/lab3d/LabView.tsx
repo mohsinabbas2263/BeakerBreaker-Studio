@@ -8,6 +8,7 @@ import { dress, tune } from "./scenery";
 import { disposeTree } from "./kit";
 import { sound } from "./sound";
 import { CameraHold } from "@/components/ar/cameraHold";
+import { GUIDE_HEIGHT } from "./guide";
 
 /**
  * The 3D bench on screen. Everything the mouse can do a tap on a label can do too, and
@@ -206,7 +207,7 @@ export default function LabView(p: Props) {
       const kind = q.steps[q.index]?.kind, tray = kind === "choose" || kind === "place";
       // Empty places waiting for apparatus must be in the picture too.
       const top = kind === "place" ? Math.max(0, ...(q.steps[q.index].config.zones ?? []).map(z => set.zones[z]?.y ?? 0)) + 0.05 : 0;
-      const needW = Math.max(set.width, tray ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 + 0.04 : 0, kind === "measure" ? 0.4 : 0), needH = Math.max(set.height, set.focus.y * 1.9, top * 1.06) + (tray ? 0.09 : 0);
+      const needW = Math.max(set.width, tray ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 + 0.04 : 0, kind === "measure" ? 0.4 : 0), needH = Math.max(set.height, set.focus.y * 1.9, top * 1.06, q.showcase && q.guide ? GUIDE_HEIGHT * 1.24 : 0) + (tray ? 0.09 : 0);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const upright = h > w * 1.15;
       if (world.guide) world.guide.upright = upright;
@@ -218,7 +219,7 @@ export default function LabView(p: Props) {
       const close = real || q.showcase ? 0 : free * world.fizz * (set.width > 0.42 || set.vessels.length > 2 ? 0.3 : 1);
       const fits = Math.max(byH, byW, 0.42), dist = fits * view.zoom * near * (1 - close * 0.42) / (q.size ?? 1);
       const k = 1 - Math.exp(-dt * (calm ? 30 : 3.4));
-      eye.dist += (dist - eye.dist) * k; eye.focus.lerp(aim.copy(set.focus).setY(Math.max(set.focus.y, top * 0.52)).add(shift.set(hold ? 0 : -beside * 0.8, tray ? -0.022 : 0, tray ? 0.045 : 0)).lerp(world.fizzAt, close * 0.8), k);
+      eye.dist += (dist - eye.dist) * k; eye.focus.lerp(aim.copy(set.focus).setY(Math.max(set.focus.y, top * 0.52, q.showcase && q.guide ? GUIDE_HEIGHT * 0.52 : 0)).add(shift.set(hold ? 0 : -beside * 0.8, tray ? -0.022 : 0, tray ? 0.045 : 0)).lerp(world.fizzAt, close * 0.8), k);
       const drift = calm || real ? 0 : q.showcase ? Math.sin(t * 0.4) * 0.5 : Math.sin(t * 0.23) * 0.035;
       eye.yaw += (view.yaw + drift + (q.quarterTurns ?? 0) * Math.PI / 2 - eye.yaw) * Math.min(1, dt * 7);
       eye.pitch += (view.pitch - 0.3 + (set.pitch ?? (tray ? 0.4 : 0.3)) - eye.pitch) * Math.min(1, dt * 7);
