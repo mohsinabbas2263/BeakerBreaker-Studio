@@ -27,7 +27,7 @@ const build = spawnSync(process.execPath, [require.resolve("next/dist/bin/next")
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
-for (const page of ["login.html", "experiments/_.html", "experiments/_/run.html", "experiments/_/quiz.html"]) {
+for (const page of ["index.html", "login.html", "experiments/_.html", "experiments/_/run.html", "experiments/_/quiz.html"]) {
   if (!existsSync(join(root, "out", page))) {
     console.error(`\n✖  out/${page} is missing; deploy/nginx.school.conf would have nothing to serve.\n`);
     process.exit(1);

@@ -127,7 +127,10 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <p className="text-center text-xs text-sub font-700 mt-6">
+        <p className="text-center text-sm font-800 mt-6">
+          <Link href="/" className="inline-block py-2 text-[#0b6aa3] hover:underline">About Beaker Breakers</Link>
+        </p>
+        <p className="text-center text-xs text-sub font-700 mt-2">
           Beaky the lab assistant is ready to help! 🧪
         </p>
       </div>

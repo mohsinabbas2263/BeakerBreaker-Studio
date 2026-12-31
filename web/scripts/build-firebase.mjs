@@ -69,8 +69,6 @@ const firebase = {
     cleanUrls: true,
     trailingSlash: false,
     ignore: ["firebase.json", "**/.*"],
-    // The portal starts at the sign in page (app/page.tsx does the same under next start).
-    redirects: [{ source: "/", destination: "/login", type: 302 }],
     // Every /experiments/<id> is served the page built for the placeholder id; the page
     // reads the real id from the address. A built file always wins over a rewrite, so
     // /experiments itself (the list) is not affected.

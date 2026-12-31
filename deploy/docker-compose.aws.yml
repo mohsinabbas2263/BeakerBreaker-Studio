@@ -11,6 +11,8 @@ services:
     build:
       target: school-web
     image: beaker-school-web:latest
+    volumes:
+      - ./nginx.front.welcome.conf:/etc/nginx/front.conf:ro
 
   mysql:
     command:

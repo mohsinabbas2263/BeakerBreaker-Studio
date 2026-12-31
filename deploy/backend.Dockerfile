@@ -53,6 +53,7 @@ RUN npm run build:school
 # docker-compose.school.yml: the portal, the API and the admin panel on one address.
 FROM web AS school-web
 COPY deploy/nginx.school.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx.front.login.conf /etc/nginx/front.conf
 COPY --from=portal /web/school-headers.conf /etc/nginx/school-headers.conf
 COPY --from=portal /web/out /var/www/portal
 
