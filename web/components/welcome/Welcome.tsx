@@ -60,11 +60,11 @@ export default function Welcome() {
 
       <main>
         {/* The bench itself: the visitor does a flame test before reading anything about the product. */}
-        <section aria-label="Welcome" className="relative overflow-hidden bg-[#c5dcef] md:min-h-[640px] md:h-[88vh] md:max-h-[820px] flex flex-col">
+        <section aria-label="Welcome" className="relative overflow-hidden bg-[#c5dcef] md:min-h-[640px] min-[1200px]:min-h-[540px] md:h-[88vh] md:max-h-[820px] flex flex-col">
           <div className="order-2 md:order-none relative h-[400px] md:h-auto md:absolute md:inset-0" aria-hidden>
             {SALTS.map(s => (
-              <Image key={s.key} src={`/welcome/flame-${s.key}.webp`} alt="" width={1600} height={1000} priority={s.key === "potassium"}
-                     className={`absolute inset-0 w-full h-full object-cover object-[78%_70%] md:object-[70%_35%] transition-opacity duration-500 motion-reduce:transition-none ${s.key === salt.key ? "opacity-100" : "opacity-0"}`} />
+              <Image key={s.key} src={`/welcome/flame-${s.key}.webp`} alt="" width={2400} height={1100} priority={s.key === "potassium"}
+                     className={`absolute inset-0 w-full h-full object-cover object-[84%_50%] md:object-[57%_40%] lg:object-[48%_40%] transition-opacity duration-500 motion-reduce:transition-none ${s.key === salt.key ? "opacity-100" : "opacity-0"}`} />
             ))}
           </div>
           <div className={`${wide} relative z-10 pt-24 pb-6 md:pb-0 md:my-auto md:pt-16`}>
@@ -79,7 +79,7 @@ export default function Welcome() {
               </div>
             </div>
           </div>
-          <div className="order-3 md:order-none relative z-10 md:absolute md:bottom-6 md:right-8 bg-white md:rounded-[22px] md:shadow-card px-5 py-4 md:w-[430px]">
+          <div className="order-3 md:order-none relative z-10 md:absolute md:bottom-6 md:right-8 bg-white md:rounded-[22px] md:shadow-card px-5 py-4 md:w-[430px] min-[1200px]:w-[590px]">
             <p id="salt" className="font-fredoka font-600 text-[16px] text-ink">Try it: put a salt in the flame</p>
             <div role="radiogroup" aria-labelledby="salt" className="mt-2.5 flex flex-wrap gap-2">
               {SALTS.map(s => (
