@@ -100,7 +100,7 @@ export default function Welcome() {
             <p className={`${body} mt-4`}>They put on goggles, set up the apparatus, pour, heat and read the scale. A wrong move gets a reason straight away, and they put it right.</p>
             <dl className="mt-6 divide-y-2 divide-sky">
               {[
-                ["44 experiments", "Classes 9 to 12, from the textbooks and board practical lists."],
+                ["40+ experiments", "Classes 9 to 12, from the textbooks and board practical lists."],
                 ["Safety comes first", "No experiment opens until the first safety test is passed. Passing all four earns a certificate."],
                 ["A quiz after each one", "80% passes, and a student can try again."],
               ].map(([t, d]) => (
