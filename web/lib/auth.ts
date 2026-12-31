@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { mutate } from "swr";
 import { api, type User, clearToken, saveToken } from "./api";
+import { forgetContent } from "./offline";
 
 /** A non-forced refresh is skipped when the last one is younger than this. */
 const REFRESH_FRESH_MS = 15_000;
@@ -78,6 +79,7 @@ export function useAuth() {
 
   const logout = useCallback(async () => {
     try { await api.post("/logout"); } catch {}
+    forgetContent();   // needs the user, so before the token goes
     clearToken();
     // The next person on this computer must not see a flash of this one's pages.
     void mutate(() => true, undefined, { revalidate: false });

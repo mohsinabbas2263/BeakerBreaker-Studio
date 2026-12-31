@@ -32,6 +32,7 @@ import type { LiveBench } from "@/components/ar/labRig";
 import type { LabWorld } from "@/components/lab3d/world";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
+import OfflineNote from "@/components/game/OfflineNote";
 import Console, { ItemList } from "@/components/lab3d/Console";
 import { sound } from "@/components/lab3d/sound";
 import { useBench } from "@/components/lab3d/useBench";
@@ -459,7 +460,8 @@ function ArPageInner() {
                   {runner.detail?.features?.voice && runner.line && runner.line !== KEEP_GOING_LINE && <VoiceButton stepId={current.id} text={runner.line} />}
                 </div>
 
-                {no3d
+                <OfflineNote runner={runner} />
+                {runner.awaiting ? null : no3d
                   ? <GameStep key={current.id} step={current} progress={runner.progress} reveal={runner.reveal} lastMistake={runner.lastMistake} busy={runner.busy} onAct={a => void runner.act(a)} />
                   : <>
                       {live && <ItemList key={`items-${current.id}`} step={current} progress={runner.progress} reveal={runner.reveal} busy={bench.busy} onPick={bench.pick} />}
