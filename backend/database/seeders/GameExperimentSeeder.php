@@ -101,7 +101,7 @@ class GameExperimentSeeder extends Seeder
             'board' => $data['board'],
             'chemical_equation' => $data['chemical_equation'],
             'explanatory_note' => $data['explanatory_note'],
-            'ar_available' => $data['ar'] ?? false,
+            'ar_available' => $data['ar'] ?? true,   // FR-05.1: every game experiment has a 3D bench (web/lib/labScripts.ts)
             'base_points' => $data['base_points'],
             'estimated_minutes' => $data['estimated_minutes'],
             'emoji' => $data['emoji'],

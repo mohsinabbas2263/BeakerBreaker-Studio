@@ -329,7 +329,7 @@ export default function LabView(p: Props) {
                 ref={b => { if (b) labels.current.set(a.kind + a.id, b); else labels.current.delete(a.kind + a.id); }}
                 onClick={() => { if (a.kind === "item") tapItem(a.id); else if (picked) { p.onPick(picked, a.id); setPicked(null); } }}
                 aria-pressed={a.kind === "item" ? picked === a.id : undefined}
-                className={`absolute left-0 top-0 w-max text-center leading-tight rounded-xl px-2.5 py-1 text-[12px] font-800 shadow-md transition-colors
+                className={`absolute left-0 top-0 w-max text-center leading-tight rounded-xl px-1.5 py-1 text-[12px] font-800 shadow-md transition-colors
                   focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50
                   ${a.kind === "zone" ? `${picked ? "bg-[#0277bd] text-white" : "bg-white/90 text-[#0277bd]"} border-2 border-blue-d`
                     : picked === a.id ? "bg-[#0277bd] text-white" : hints.has(a.id) ? "bg-green-d text-white bench-active" : "bg-white/95 text-ink hover:bg-white"}`}>

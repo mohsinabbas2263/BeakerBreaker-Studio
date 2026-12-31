@@ -24,9 +24,9 @@ interface Props {
   listed?: boolean;
 }
 
-const cta = "w-full py-3 rounded-2xl font-fredoka font-600 text-[16px] text-white bg-green-d hover:bg-[#25694a] shadow-md transition-colors disabled:opacity-40 disabled:shadow-none " +
+const cta = "w-full min-h-[46px] py-2 rounded-2xl font-fredoka font-600 text-[16px] text-white bg-green-d hover:bg-[#25694a] shadow-md transition-colors disabled:opacity-40 disabled:shadow-none " +
   "focus:outline-none focus-visible:ring-4 focus-visible:ring-green/40";
-const soft = "rounded-2xl font-800 text-[14px] text-[#17638a] bg-sky border-2 border-blue/25 hover:bg-[#d7edfb] hover:border-blue transition-colors disabled:opacity-40 " +
+const soft = "min-h-[46px] rounded-2xl font-800 text-[14px] text-[#17638a] bg-sky hover:bg-[#d7edfb] transition-colors disabled:opacity-40 " +
   "focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/40";
 
 const decimals = (n: number) => String(n).split(".")[1]?.length ?? 0;
@@ -62,10 +62,10 @@ function Hold({ onHold, onEnd, children, className, disabled, label }: {
 
 function Reading({ value, unit, note }: { value: string; unit?: string; note?: string }) {
   return (
-    <div className="flex items-baseline justify-center gap-1.5 text-ink" aria-live="polite">
-      <span className="text-4xl font-fredoka font-600 tabular-nums">{value}</span>
-      <span className="text-base font-700 text-sub">{unit}</span>
-      {note && <span className="text-xs font-700 text-sub ml-2">{note}</span>}
+    <div className="flex-1 flex items-baseline justify-center gap-1.5 text-ink" aria-live="polite">
+      <span className="text-[30px] leading-none font-fredoka font-600 tabular-nums">{value}</span>
+      <span className="text-base font-700 text-[#56657a]">{unit}</span>
+      {note && <span className="text-xs font-700 text-[#56657a] ml-2">{note}</span>}
     </div>
   );
 }
@@ -92,9 +92,9 @@ function Measure({ step, reveal, busy, worldRef, play }: Props) {
 
   if (tool === "dropper") {
     return (
-      <div className="space-y-3">
+      <div className="space-y-2">
         <Reading value={String(value)} unit={value === 1 ? "drop" : "drops"} />
-        <button type="button" disabled={busy || value >= max} className={`${soft} w-full py-5`}
+        <button type="button" disabled={busy || value >= max} className={`${soft} w-full`}
                 onClick={() => { sound().wake(); worldRef.current?.addOne(); set(value + 1); }}>Squeeze the dropper</button>
         {hint}
         <div className="flex gap-2">
@@ -106,16 +106,18 @@ function Measure({ step, reveal, busy, worldRef, play }: Props) {
   }
   const speed = (max - min) / 6.5;
   return (
-    <div className="space-y-3">
-      <Reading value={value.toFixed(d)} unit={c.unit} />
-      <Hold disabled={busy} className={`${soft} w-full py-5`} onEnd={still}
-            onHold={(dt, held) => { const f = Math.min(1, 0.25 + held * 0.8); set(raw.current + speed * f * dt, raw.current >= max ? 0 : f); }}>
-        Hold to pour
-      </Hold>
-      <div className="grid grid-cols-3 gap-2">
-        <Hold disabled={busy} className={`${soft} py-2.5`} onHold={dt => set(raw.current - speed * 1.4 * dt)} onEnd={still}>Tip back</Hold>
-        <button type="button" disabled={busy} className={`${soft} py-2.5`} onClick={() => set(value - inc)}>−{inc}</button>
-        <button type="button" disabled={busy} className={`${soft} py-2.5`} onClick={() => { sound().wake(); sound().drip(); set(value + inc); }}>+{inc}</button>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <button type="button" disabled={busy} aria-label={`${inc} ${c.unit ?? ""} less`} className={`${soft} min-w-[46px] px-2`} onClick={() => set(value - inc)}>−{inc}</button>
+        <Reading value={value.toFixed(d)} unit={c.unit} />
+        <button type="button" disabled={busy} aria-label={`${inc} ${c.unit ?? ""} more`} className={`${soft} min-w-[46px] px-2`} onClick={() => { sound().wake(); sound().drip(); set(value + inc); }}>+{inc}</button>
+      </div>
+      <div className="grid grid-cols-[1fr_2fr] gap-2">
+        <Hold disabled={busy} className={soft} onHold={dt => set(raw.current - speed * 1.4 * dt)} onEnd={still}>Tip back</Hold>
+        <Hold disabled={busy} className={soft} onEnd={still}
+              onHold={(dt, held) => { const f = Math.min(1, 0.25 + held * 0.8); set(raw.current + speed * f * dt, raw.current >= max ? 0 : f); }}>
+          Hold to pour
+        </Hold>
       </div>
       {hint}
       <button type="button" disabled={busy || value === min} onClick={() => play({ value })} className={cta}>{step.action_label ?? "Transfer"}</button>
@@ -145,15 +147,15 @@ function AddUntil({ step, reveal, busy, worldRef, play }: Props) {
     if (res && !res.step_complete) set(0);   // the run is spoilt, as in a real titration
   };
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <Reading value={added.toFixed(d)} unit={c.unit} note="added" />
       {scoops ? (
-        <button type="button" disabled={busy} className={`${soft} w-full py-5`} onClick={() => { sound().wake(); worldRef.current?.addOne(); set(added + fine); }}>Add one {one}</button>
+        <button type="button" disabled={busy} className={`${soft} w-full`} onClick={() => { sound().wake(); worldRef.current?.addOne(); set(added + fine); }}>Add one {one}</button>
       ) : (
         <div className="grid grid-cols-[2fr_1fr] gap-2">
-          <Hold disabled={busy} className={`${soft} py-5`} onEnd={() => { shut(); raw.current = added; }}
+          <Hold disabled={busy} className={soft} onEnd={() => { shut(); raw.current = added; }}
                 onHold={(dt, held) => { const f = Math.min(1, 0.2 + held * 0.45); set(raw.current + coarse * 3 * f * dt, f); }}>{(c.end ?? 0) >= 100 ? "Hold to pour" : "Hold to open the tap"}</Hold>
-          <button type="button" disabled={busy} className={`${soft} py-5`} onClick={() => { sound().wake(); worldRef.current?.addOne(); set(added + fine); }}>+{fine}</button>
+          <button type="button" disabled={busy} className={soft} onClick={() => { sound().wake(); worldRef.current?.addOne(); set(added + fine); }}>+{fine}</button>
         </div>
       )}
       {reveal?.end !== undefined && <Hint>Hint: stop at {String(reveal.end)} {c.unit}</Hint>}
@@ -216,17 +218,16 @@ function Heat({ step, reveal, busy, worldRef, play }: Props) {
   }, [on, worldRef]);
 
   return (
-    <div className="space-y-3">
-      <Reading value={`0:${String(Math.min(59, seconds)).padStart(2, "0")}`} note={on ? name(on) : "Burner is off"} />
+    <div className="space-y-2">
+      <Reading value={`0:${String(Math.min(59, seconds)).padStart(2, "0")}`} note={on ? `${CLOCK}× faster clock` : "Burner is off"} />
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${levels.length}, 1fr)` }} role="group" aria-label="Flame">
         {levels.map(l => (
           <button key={l} type="button" disabled={busy || on === l} aria-pressed={on === l} onClick={() => turn(l)}
-                  className={`${soft} py-4 ${on === l ? "!bg-orange-d !border-orange-d !text-white !opacity-100" : ""}`}>{name(l)}</button>
+                  className={`${soft} ${on === l ? "!bg-[#c2410c] !text-white !opacity-100" : ""}`}>{name(l)}</button>
         ))}
       </div>
       {seq && <Hint>Hint: {seq.map(name).join(", then ")}, at least {String(reveal?.min_seconds)} s each</Hint>}
-      <button type="button" disabled={busy || !on} onClick={() => turn(null)} className={cta}>Turn off the burner</button>
-      <p className="text-[12px] font-700 text-sub text-center">The lab clock runs {CLOCK} times faster than yours.</p>
+      {on && <button type="button" disabled={busy} onClick={() => turn(null)} className={cta}>Turn off the burner</button>}
     </div>
   );
 }
@@ -268,13 +269,13 @@ function Answer({ step, reveal, busy, onSend }: { step: Step; reveal: unknown; b
   const [value, setValue] = useState("");
   const c = step.config as Step["config"] & { instrument?: string; display?: number };
   return (
-    <form className="space-y-3" onSubmit={e => { e.preventDefault(); const n = Number(value); if (value.trim() !== "" && Number.isFinite(n)) onSend(n); }}>
+    <form className="space-y-2" onSubmit={e => { e.preventDefault(); const n = Number(value); if (value.trim() !== "" && Number.isFinite(n)) onSend(n); }}>
       {c.instrument && c.display !== undefined && <Scale kind={c.instrument} value={c.display} unit={c.unit ?? ""} />}
       <label className="flex items-center justify-center gap-2.5">
         <span className="sr-only">Your answer</span>
         <input type="number" inputMode="decimal" step="any" value={value} onChange={e => setValue(e.target.value)} placeholder="0"
-               className="w-40 px-3 py-3 rounded-xl bg-sky border-2 border-blue/25 focus:border-blue-d outline-none text-3xl font-fredoka font-600 tabular-nums text-ink text-center placeholder:text-muted" />
-        {c.unit && <span className="text-lg font-700 text-sub">{c.unit}</span>}
+               className="w-40 px-3 py-1.5 rounded-xl bg-sky border-2 border-blue/25 focus:border-blue-d outline-none text-2xl font-fredoka font-600 tabular-nums text-ink text-center placeholder:text-muted" />
+        {c.unit && <span className="text-lg font-700 text-[#56657a]">{c.unit}</span>}
       </label>
       {reveal !== undefined && <Hint>Hint: {String(reveal)} {c.unit}</Hint>}
       <button type="submit" disabled={busy || value.trim() === ""} className={cta}>Check my answer</button>
@@ -287,7 +288,7 @@ function Observe({ step, reveal, busy, play }: Props) {
     <div className="space-y-2">
       {Object.entries(step.config.options ?? {}).map(([key, text]) => (
         <button key={key} type="button" disabled={busy} onClick={() => { sound().wake(); void play({ option: key }); }}
-                className={`${soft} !text-ink w-full text-left px-3.5 py-3 flex gap-3 leading-snug ${reveal?.correct === key ? "!border-green !bg-mint" : ""}`}>
+                className={`${soft} !text-ink w-full text-left px-3.5 py-2.5 flex items-center gap-3 leading-snug ${reveal?.correct === key ? "!bg-mint ring-2 ring-green" : ""}`}>
           <span className="text-[#0277bd]">{key.toUpperCase()}</span><span>{text}</span>
         </button>
       ))}
@@ -300,7 +301,7 @@ function Confirm({ step, busy, worldRef, play }: Props) {
   const sent = useRef(false);
   const to = (v: number) => { setK(v); const l = worldRef.current?.live; if (l) l.hold = v; };
   return (
-    <Hold disabled={busy} className={`${soft} relative overflow-hidden w-full py-5`}
+    <Hold disabled={busy} className={`${soft} relative overflow-hidden w-full`}
           onHold={dt => { if (sent.current) return; const v = Math.min(1, k + dt / 2.4); to(v); if (v >= 1) { sent.current = true; void play({}).then(r => { if (!r) { sent.current = false; to(0); } }); } }}>
       <span className="absolute inset-y-0 left-0 bg-green/35" style={{ width: `${k * 100}%` }} aria-hidden />
       <span className="relative">{k >= 1 ? "Done" : `Hold: ${step.action_label || "do this step"}`}</span>
@@ -323,12 +324,12 @@ export function ItemList({ step, progress, reveal, busy, onPick }: {
       <div className="flex flex-wrap gap-2">
         {(step.config.items ?? []).filter(id => !used.includes(id)).map(id => (
           <button key={id} type="button" disabled={busy} aria-pressed={picked === id} onClick={() => tap(id)}
-                  className={`${soft} px-3.5 py-2.5 ${picked === id ? "!bg-blue-d !text-white" : hints.includes(id) ? "!border-green !bg-mint" : ""}`}>{item(id).label}</button>
+                  className={`${soft} px-3.5 ${picked === id ? "!bg-[#0277bd] !text-white" : hints.includes(id) ? "!bg-mint ring-2 ring-green" : ""}`}>{item(id).label}</button>
         ))}
       </div>
       {picked && (
         <div className="flex flex-wrap gap-2">
-          {open.map(z => <button key={z} type="button" disabled={busy} onClick={() => { onPick(picked, z); setPicked(null); }} className={`${soft} px-3.5 py-2.5 !bg-white !border-blue-d`}>{place(z)}</button>)}
+          {open.map(z => <button key={z} type="button" disabled={busy} onClick={() => { onPick(picked, z); setPicked(null); }} className={`${soft} px-3.5 py-2.5 !bg-white ring-2 ring-blue-d`}>{place(z)}</button>)}
         </div>
       )}
     </div>
@@ -338,9 +339,9 @@ export function ItemList({ step, progress, reveal, busy, onPick }: {
 export default function Console(props: Props) {
   if (props.listed && /^(gear|choose|place)$/.test(props.step.kind)) return null;
   switch (props.step.kind) {
-    case "gear": return <p className="text-[13px] font-700 text-sub">Drag what you need up towards you, or tap its name.</p>;
-    case "choose": return <p className="text-[13px] font-700 text-sub">Drag it to the ring, or tap its name.</p>;
-    case "place": return <p className="text-[13px] font-700 text-sub">{(props.step.config.zones?.length ?? 1) > 1 ? "Drag each one to its ring. Or tap it, then tap its place." : "Drag it to the ring, or tap its name."}</p>;
+    case "gear": return <p className="text-[13px] font-700 text-[#56657a]">Drag what you need up towards you, or tap its name.</p>;
+    case "choose": return <p className="text-[13px] font-700 text-[#56657a]">Drag it to the ring, or tap its name.</p>;
+    case "place": return <p className="text-[13px] font-700 text-[#56657a]">{(props.step.config.zones?.length ?? 1) > 1 ? "Drag each one to its ring. Or tap it, then tap its place." : "Drag it to the ring, or tap its name."}</p>;
     case "measure": return <Measure {...props} />;
     case "add_until": return <AddUntil {...props} />;
     case "heat": return <Heat {...props} />;

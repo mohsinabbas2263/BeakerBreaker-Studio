@@ -256,6 +256,8 @@ Two findings ran against the team's own assumptions and were kept anyway:
 - **Augmented reality ranked fifth** among the features respondents wanted. That is why AR
   extends the experiment rather than being its primary mode, and why `FR-05.1` provides it
   for no fewer than four experiments rather than all of them.
+  Since 31 Dec 2026 (Rabail) every experiment offers it, because the lab's 3D benches serve
+  both. It stays an extra: the standard runner still finishes every experiment.
 - **Gamification ranked last.** That is why rewards are tuned to thorough and safe practice
   rather than speed, and why the leaderboard shows only name, avatar, rank and points.
 
