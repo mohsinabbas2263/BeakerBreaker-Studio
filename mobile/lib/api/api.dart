@@ -40,6 +40,9 @@ class Api {
 
   bool get hasToken => _token != null;
 
+  /// For the 3D lab, which is a page of the portal and signs in with the same token.
+  String? get token => _token;
+
   Future<void> saveToken(String token) async {
     _token = token;
     await _storage.write(key: _tokenKey, value: token);

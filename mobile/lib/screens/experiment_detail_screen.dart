@@ -4,6 +4,8 @@ import '../api/api.dart';
 import '../ar/ar_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
+import 'lab_screen.dart';
 import 'quiz_screen.dart';
 import 'run_screen.dart';
 
@@ -18,6 +20,7 @@ class ExperimentDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(),
       body: Loader(
+        skeleton: Skeletons.detail,
         load: () => api.get('/experiments/$id'),
         builder: (context, d, reload) {
           final e = d['experiment'] as Json;
@@ -86,7 +89,7 @@ class ExperimentDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => open(RunScreen(experimentId: id)),
+                onPressed: () => open(LabScreen(experimentId: id)),
                 child: Text(resume != null && done > 0 ? 'Resume at step ${done + 1} ▶' : 'Start Experiment ▶'),
               ),
               if (e['ar_available'] == true) ...[
@@ -97,6 +100,11 @@ class ExperimentDetailScreen extends StatelessWidget {
                   child: const Text('🥽 Play in AR Mode'),
                 ),
               ],
+              // NFR-11: the same steps with plain controls, for a phone too slow for 3D.
+              TextButton(
+                onPressed: () => open(RunScreen(experimentId: id)),
+                child: Text('Simple view (no 3D)', style: nunito(13, color: C.sub, weight: FontWeight.w900)),
+              ),
               // FR-04.1: the server opens the quiz only after every step of a run,
               // and the quiz screen shows its reason until then. The link stays
               // visible during a second run, because a student who finished an

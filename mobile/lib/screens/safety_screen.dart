@@ -6,6 +6,7 @@ import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/mcq.dart';
+import '../widgets/skeleton.dart';
 
 /// wf_S06, safety training. FR-02.1 four tiers in order, FR-02.2 the next opens only
 /// when the last is passed, FR-02.4 a randomised set each time, FR-02.5 marked on
@@ -128,7 +129,7 @@ class _SafetyQuizScreenState extends State<SafetyQuizScreen> {
       body: _error != null
           ? ErrorView(message: _error!)
           : _quiz == null
-              ? const Spinner()
+              ? const Skeleton(Skeletons.quiz)
               : r != null
                   ? Center(
                       child: Padding(

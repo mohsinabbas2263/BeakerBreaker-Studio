@@ -14,6 +14,7 @@ import '../auth.dart';
 import '../game/game_runner.dart';
 import '../game/game_step.dart';
 import '../game/guide.dart';
+import '../screens/lab_screen.dart';
 import '../screens/quiz_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -23,7 +24,7 @@ import 'sim_bench.dart';
 /// UC-04, AR Mode: FR-05.1 to FR-05.6.
 ///
 ///   starting   → is AR supported here? then the camera permission (FR-05.2)
-///   scanning   → ARCore (Android) or ARKit (iOS) looks for the desk, 3 s (FR-05.3)
+///   scanning   → ARCore (Android) or ARKit (iOS) looks for the desk (FR-05.3)
 ///   live       → the bench stands on the desk, the controls over the camera
 ///   simulation → the clearly labelled fallback for all three reasons (FR-05.4)
 ///
@@ -55,7 +56,7 @@ class ArScreen extends StatelessWidget {
                     'it is only used to find the table, and nothing is recorded or uploaded.',
                     style: nunito(13, color: Colors.white)),
                 const SizedBox(height: 4),
-                Text('No AR on this phone, or camera not allowed? You get the same experiment as a simulation.',
+                Text('No AR on this phone? The bench stands in your camera picture instead. Same experiment, same controls.',
                     style: nunito(12, color: Colors.white70)),
               ]),
             ),
@@ -105,7 +106,10 @@ class _ArSession extends StatefulWidget {
 }
 
 class _ArSessionState extends State<_ArSession> {
-  static const _scanTime = Duration(seconds: 3); // FR-05.3, NFR-12
+  /// FR-05.3 and NFR-12 ask for a surface in 3 seconds, and _scanClock measures that.
+  /// The search itself goes on a little longer, because ARCore needs a few seconds to
+  /// start on many phones and a table found late is better than none.
+  static const _scanTime = Duration(seconds: 8);
 
   late final GameRunner _runner = GameRunner(experimentId: widget.experimentId, mode: 'ar')..load();
 
@@ -153,6 +157,8 @@ class _ArSessionState extends State<_ArSession> {
   }
 
   Future<void> _launch() async {
+    _anchor = null;
+    _arkitParent = null;
     setState(() { _phase = _Phase.starting; _fallback = null; _surfaceTime = null; });
 
     bool supported = false;
@@ -165,6 +171,8 @@ class _ArSessionState extends State<_ArSession> {
     } catch (_) {
       supported = false;
     }
+    // FR-05.4: no ARCore on this phone, so the bench stands in its camera picture instead.
+    if (!supported && Platform.isAndroid) return _openCamera();
     if (!supported) return _toSimulation(_Fallback.unsupported);
 
     // FR-05.2: ask for the camera before any AR starts.
@@ -179,6 +187,13 @@ class _ArSessionState extends State<_ArSession> {
     _scanTimer = Timer(_scanTime, () {
       if (_phase == _Phase.scanning) _toSimulation(_Fallback.noSurface);
     });
+  }
+
+  void _openCamera() {
+    if (!mounted) return;
+    _release();
+    Navigator.pushReplacement(context,
+        MaterialPageRoute(builder: (_) => LabScreen(experimentId: widget.experimentId, camera: true)));
   }
 
   void _surfaceFound() {
@@ -345,7 +360,7 @@ class _ArSessionState extends State<_ArSession> {
     final text = switch (_fallback!) {
       _Fallback.unsupported => 'This phone cannot run AR, so here is the simulation. Same experiment, same controls.',
       _Fallback.permissionDenied => 'The camera was not allowed, so here is the simulation. You can allow it in Settings and try again.',
-      _Fallback.noSurface => 'No flat table was found in 3 seconds, so here is the simulation. Try again in better light.',
+      _Fallback.noSurface => 'No flat table was found, so here is the simulation. Try again in better light, or use the camera view.',
     };
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
@@ -353,6 +368,14 @@ class _ArSessionState extends State<_ArSession> {
       decoration: BoxDecoration(color: C.lemon, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         Expanded(child: Text(text, style: nunito(12, weight: FontWeight.w800))),
+        if (_fallback == _Fallback.unsupported)
+          TextButton(
+            onPressed: () => Navigator.pushReplacement(context,
+                MaterialPageRoute(builder: (_) => LabScreen(experimentId: widget.experimentId))),
+            child: Text('Open 3D lab', style: nunito(12, color: C.blueD, weight: FontWeight.w900)),
+          )
+        else if (_fallback == _Fallback.noSurface)
+          TextButton(onPressed: _openCamera, child: Text('Camera view', style: nunito(12, color: C.blueD, weight: FontWeight.w900))),
         if (_fallback != _Fallback.unsupported)
           TextButton(onPressed: _launch, child: Text('Try AR again', style: nunito(12, color: C.blueD, weight: FontWeight.w900))),
       ]),
