@@ -31,9 +31,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         'avatar-boy2' => 'Boy 2',
     ];
 
-    /** The date of the Terms and Privacy Policy (web/app/terms). A new date asks everyone again. */
-    public const TERMS_VERSION = '2027-01-01';
-
     protected $fillable = [
         'school_id', 'role', 'display_name', 'email', 'password', 'status', 'avatar_key',
     ];
@@ -126,7 +123,6 @@ class User extends Authenticatable implements FilamentUser, HasName
             'password' => 'hashed',          // SR-01
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
-            'terms_accepted_at' => 'datetime',
         ];
     }
 
@@ -149,11 +145,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function isActive(): bool
     {
         return $this->status === 'active';
-    }
-
-    public function hasAcceptedTerms(): bool
-    {
-        return $this->terms_version === self::TERMS_VERSION;
     }
 
     public function isStudent(): bool

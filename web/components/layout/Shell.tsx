@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { avatarSrc } from "@/lib/avatars";
 import ChooseAvatar from "@/components/layout/ChooseAvatar";
-import AcceptTerms from "@/components/layout/AcceptTerms";
 import Beaky from "@/components/ui/Beaky";
 import NotificationBell from "@/components/ui/NotificationBell";
 import { registerPushSubscription } from "@/lib/push";
@@ -52,7 +51,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   // Register push subscription once user is confirmed (FR-09.6).
   useEffect(() => {
-    if (user && user.terms_accepted !== false) registerPushSubscription().catch(() => {});
+    if (user) registerPushSubscription().catch(() => {});
   }, [user]);
 
   if (loading || !user) {
@@ -60,8 +59,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <ShellSkeleton />
     );
   }
-
-  if (user.terms_accepted === false) return <AcceptTerms name={user.display_name} />;
 
   // First sign-in: the student picks who they are in the lab before anything else.
   if (user.role === "student" && !user.avatar_key) return <ChooseAvatar name={user.display_name} />;
@@ -160,7 +157,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 className="text-[#4A5568] text-xs font-700 hover:text-red transition-colors py-1">
           Sign out
         </button>
-        <Link href="/terms" className="text-center text-[#4A5568] text-xs font-700 hover:underline py-1">Terms and Privacy</Link>
       </aside>
 
       {/* ── Mobile topbar ── */}

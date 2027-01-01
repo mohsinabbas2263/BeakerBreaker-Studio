@@ -187,20 +187,6 @@ class AuthController extends Controller
         return response()->json(['message' => 'Password saved. Sign in with it now.']);
     }
 
-    /** The box at the first sign-in: "I agree to the Terms of Use and Privacy Policy". */
-    public function acceptTerms(Request $request): JsonResponse
-    {
-        $request->validate(['accepted' => ['required', 'accepted']]);
-        $user = $request->user();
-
-        if (! $user->hasAcceptedTerms()) {
-            $user->forceFill(['terms_version' => User::TERMS_VERSION, 'terms_accepted_at' => now()])->save();
-            AuditLog::record($user->id, 'terms.accepted', "user:{$user->id}", ['version' => User::TERMS_VERSION], $request->ip());
-        }
-
-        return response()->json(['terms_accepted' => true]);
-    }
-
     protected function userPayload(User $user): array
     {
         $user->loadMissing('profile.schoolClass', 'school');
@@ -211,7 +197,6 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->role->value,
             'avatar_key' => $user->avatar_key,
-            'terms_accepted' => $user->hasAcceptedTerms(),
             'school' => $user->school?->name,
             'class' => $user->profile?->schoolClass?->title,
             'total_points' => $user->profile?->total_points ?? 0,
