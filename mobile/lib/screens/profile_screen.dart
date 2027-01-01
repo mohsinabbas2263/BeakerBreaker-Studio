@@ -5,8 +5,10 @@ import '../api/api.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'notifications_screen.dart';
 import 'readiness_screen.dart';
+import 'terms_screen.dart';
 
 /// wf_S08. The student may change their display name and avatar and nothing else
 /// (the server refuses anything more). FR-06.3: the badges earned, of all there are.
@@ -18,6 +20,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My Profile')),
       body: Loader(
+        skeleton: Skeletons.profile,
         load: () => api.get('/profile'),
         builder: (context, p, reload) {
           final badges = (p['badges'] as List).cast<Json>();
@@ -92,6 +95,10 @@ class ProfileScreen extends StatelessWidget {
                 onPressed: () => context.read<Auth>().logout(),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: C.orangeD),
                 child: const Text('Sign out'),
+              ),
+              TextButton(
+                onPressed: () => TermsScreen.open(context),
+                child: Text('Terms and Privacy', style: nunito(13, color: C.sub, weight: FontWeight.w800)),
               ),
             ]),
           );

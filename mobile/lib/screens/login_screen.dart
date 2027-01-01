@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import '../api/api.dart';
 import '../auth.dart';
 import '../theme.dart';
+import '../widgets/auth_card.dart';
+import 'password_screens.dart';
+import 'terms_screen.dart';
 
 /// wf_S01. FR-01.6: no "create account" here; the school's administrator makes
-/// accounts. A forgotten password is reset from the web portal's link.
+/// accounts. FR-01.3: a forgotten password, by an emailed link or a sign-in code.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -36,6 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  Widget _link(String text, VoidCallback onTap) =>
+      TextButton(onPressed: onTap, child: Text(text, style: nunito(14, color: kLink, weight: FontWeight.w800)));
 
   @override
   Widget build(BuildContext context) {
@@ -83,26 +91,26 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: C.coral, borderRadius: BorderRadius.circular(14)),
-                            child: Text(_error!, style: nunito(13)),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: _link('Forgot password?', () => _open(ForgotPasswordScreen(email: _email.text.trim()))),
+                        ),
+                        if (_error != null) ErrorNote(_error!),
+                        const SizedBox(height: 8),
                         FilledButton(
                           style: FilledButton.styleFrom(backgroundColor: C.blueD),
                           onPressed: _busy ? null : _submit,
                           child: Text(_busy ? 'Signing in…' : 'Enter the Lab 🔬'),
                         ),
-                        const SizedBox(height: 14),
-                        Text('Accounts are created by your school administrator.\nForgot your password? Reset it on the web portal.',
+                        const SizedBox(height: 6),
+                        _link('I have a sign-in code', () => _open(SignInCodeScreen(email: _email.text.trim()))),
+                        Text('Accounts are created by your school administrator.',
                             textAlign: TextAlign.center, style: nunito(12, color: C.sub)),
                       ]),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  _link('Terms and Privacy', () => TermsScreen.open(context)),
                 ]),
               ),
             ),

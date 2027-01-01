@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../api/api.dart';
 import '../theme.dart';
+import 'skeleton.dart';
 
 /// The four profile avatars; the keys match User::AVATARS on the server.
 const kAvatars = ['avatar-girl1', 'avatar-girl2', 'avatar-boy1', 'avatar-boy2'];
-
-String avatarAsset(String? key) => 'assets/avatars/${kAvatars.contains(key) ? key : kAvatars.first}.png';
 
 class Avatar extends StatelessWidget {
   const Avatar(this.avatarKey, {super.key, this.size = 48, this.border = true});
@@ -24,15 +23,21 @@ class Avatar extends StatelessWidget {
         border: border ? Border.all(color: Colors.white, width: size > 56 ? 4 : 3) : null,
         boxShadow: border ? kCardShadow : null,
       ),
-      child: ClipOval(child: Image.asset(avatarAsset(avatarKey), fit: BoxFit.cover)),
+      child: ClipOval(
+        // A classmate who has not chosen yet gets a plain figure, not a girl or a boy.
+        child: kAvatars.contains(avatarKey)
+            ? Image.asset('assets/avatars/$avatarKey.png', fit: BoxFit.cover)
+            : ColoredBox(color: const Color(0xFFD3E8F4), child: Icon(Icons.person, size: size * .7, color: const Color(0xFF6F9DB8))),
+      ),
     );
   }
 }
 
-/// Loads a JSON endpoint and shows a spinner, an error with Retry, or the content.
+/// Loads a JSON endpoint and shows a loading shape, an error with Retry, or the content.
 class Loader extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder});
+  const Loader({super.key, required this.load, required this.builder, this.skeleton = Skeletons.list});
   final Future<Json> Function() load;
+  final Skeletons skeleton;
   final Widget Function(BuildContext context, Json data, Future<void> Function() reload) builder;
 
   @override
@@ -63,15 +68,9 @@ class _LoaderState extends State<Loader> {
     if (_error != null && _data == null) {
       return ErrorView(message: _error!.message, onRetry: () { setState(() => _error = null); _reload(); });
     }
-    if (_data == null) return const Spinner();
+    if (_data == null) return Skeleton(widget.skeleton);
     return widget.builder(context, _data!, _reload);
   }
-}
-
-class Spinner extends StatelessWidget {
-  const Spinner({super.key});
-  @override
-  Widget build(BuildContext context) => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator(color: C.blueD)));
 }
 
 class ErrorView extends StatelessWidget {

@@ -5,6 +5,7 @@ import {
   rodBetween, rubber, steel, tag, thermometer, tripod, Vessel, woodenRack,
 } from "./kit";
 import { Flame } from "./fx";
+import type { Grip } from "./hand";
 import { column, condenser, cotton, funnel, testWire } from "./props";
 
 /** A look with every value filled in and eased, ready to be drawn. */
@@ -29,10 +30,13 @@ export interface BenchSet {
   /** Burette tap, 0 shut to 1 open. */
   tap?: (open: number) => void;
   tip?: THREE.Vector3;
-  /** What each piece is called: where it is, and which way its tag stands off. `when` names the part it needs. */
+  /** Where a hand holds the parts that move on the bench, by movement. */
+  hands?: Partial<Record<"tap" | "swirl" | "stir" | "shake", { node: THREE.Object3D; grip: Grip }>>;
+  /** What each piece is called: where it is, and which way its tag stands off. `when` names the part it needs, or a|b for either. */
   names?: { text: string; at: THREE.Vector3; to: THREE.Vector3; when?: string }[];
 }
 
+const onRod = (y: number): Grip => ({ pose: "pinch", at: V(0, y, 0), r: 0.0027 });
 const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
 /** Things appear by growing from nothing: 0 hidden, 1 in place. */
 function show(o: THREE.Object3D, k: number | undefined, d = 1) {
@@ -73,7 +77,7 @@ function namesFor(name: SetName, labels?: string[]): BenchSet["names"] {
     case "capillary": return [N("Capillary tube, sealed at the bottom", V(0.003, 0.1), V(0.07, 0.03)), N("Clamp stand", V(-0.08, 0.2, -0.02), V(-0.03, 0.02))];
     case "sublime": return [N("China dish", V(0.044, 0.137), V(0.068, 0.01)), N("Funnel, upside down", V(0.02, 0.17), V(0.07, 0.03), "funnel"), N("Cotton wool plug", V(0, 0.245), V(0.06, 0.02), "plug"), ...heat()];
     case "flametest": return [N("Bunsen burner", V(0.008, 0.045), V(0.075, -0.01)), N("Platinum wire", V(0.03, 0.105), V(0.055, 0.045), "wire"), N("Acid for cleaning", V(-0.09, 0.03), V(-0.03, 0.06))];
-    case "flask": return [N("Conical flask", V(0.03, 0.05), V(0.075, 0.01)), N("Burette", V(0, 0.42), V(0.06, 0.02), "burette"), N("Tap", V(0, 0.205), V(0.052, 0.012), "burette"), N("White tile", V(0.045, 0.004, 0.04), V(0.065, -0.006)), N("Clamp stand", V(-0.125, 0.5, -0.045), V(-0.03, 0.03), "burette")];
+    case "flask": return [N("Conical flask", V(0.03, 0.05), V(0.075, 0.01)), N("Burette", V(0, 0.42), V(0.06, 0.02), "burette"), N("Tap", V(0, 0.205), V(0.052, 0.012), "burette"), N("White tile", V(0.045, 0.004, 0.04), V(0.065, -0.006)), N("Clamp stand", V(-0.125, 0.5, -0.045), V(-0.03, 0.03), "stand|burette")];
     case "syringe": return [N("Conical flask", V(0.02, 0.06), V(-0.085, 0.01)), N("Delivery tube", V(0.018, 0.165), V(-0.03, 0.04)), N("Gas syringe", V(0.15, 0.18), V(0.02, 0.04))];
     case "evap": return [N("Evaporating dish", V(0.044, 0.137), V(0.068, 0.03)), ...heat()];
     case "filter": return [N("Funnel", V(0.028, 0.19), V(0.058, 0.02)), N("Filter paper", V(-0.02, 0.2), V(-0.03, 0.045)), N("Beaker", V(0.037, 0.06), V(0.06, 0.012)), N("Ring stand", V(-0.1, 0.28, -0.03), V(-0.04, 0.02))];
@@ -185,10 +189,11 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
       fusion.position.set(0.0065, 0.013, 0.004); top.add(fusion);
       root.add(stand, top, clip);
       const drop = V(0, T + 0.1);
+      let a = 0;
       return {
-        ...base, vessels: [v], flame: b.flame, drop, focus: V(0, 0.12), height: 0.3,
+        ...base, vessels: [v], flame: b.flame, drop, focus: V(0, 0.12), height: 0.3, hands: { stir: { node: rod, grip: onRod(0.138) } },
         zones: { beaker: drop, capillary_tube: drop, tripod: V(0, T + 0.04), sodium_metal: V(0, 0.09) },
-        draw(l, _dt, t) {
+        draw(l, dt, t) {
           fill(v, l);
           const on = l.x.tripod ?? 0;
           show(stand, on, 0); show(b.g, on, 0);
@@ -205,8 +210,8 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
           const pearl = THREE.MathUtils.smoothstep(l.x.stream ?? 0, 0.45, 1), enter = l.x.enter ?? 0;
           pearls.forEach((p, i) => { const k = (t * 0.9 + i / 9) % 1; p.visible = pearl * 9 > i; p.position.set(Math.sin(i * 2.4 + k * 5) * 0.0032, 0.007 + k * 0.03, 0.0035 + Math.cos(i * 2.4) * 0.0015); });
           inner.visible = enter > 0.02; inner.scale.y = Math.max(0.02, enter); inner.position.y = 0.0065 + 0.015 * enter;
-          const a = t * 3.2 * (l.x.stir ?? 0.25);
-          rod.position.set(Math.cos(a) * 0.013 + 0.004, 0.006, Math.sin(a) * 0.013);
+          a += dt * 3.2 * (l.x.stir ?? 0);   // a rod nobody holds stands still
+          rod.position.set(Math.cos(a) * 0.008 + 0.003, 0.006, Math.sin(a) * 0.013);
           rod.rotation.set(Math.sin(a) * 0.1, 0, -0.24 - Math.cos(a) * 0.08);
           if ((l.x.stir ?? 0) > 0.4) v.bump(Math.cos(a) * 0.05, Math.sin(a) * 0.05);
         },
@@ -258,35 +263,45 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
       valve.add(key);
       valve.position.set(0, Y - 0.01, 0);
       const jet = mesh(cyl(0.0036, 0.0013, 0.042, 20, true), glassMaterial(0xe9f6f8, 1.6), 0, Y - 0.038, 0, false);
-      rig.add(stand, a1, a2, bur.group, valve, jet);
-      root.add(rig);
+      // The stand with its empty clamps is there before the burette goes in it.
+      const post = new THREE.Group(); post.add(stand, a1, a2);
+      rig.add(bur.group, valve, jet);
+      root.add(post, rig);
       const ice = new Vessel({ inner: [[0, 0], [0.07, 0], [0.074, 0.004], [0.076, 0.045]].map(([x, y]) => new THREE.Vector2(x, y)), wall: 0.0016, lip: 0.002, height: 0.045, fillTop: 0.04 });
       ice.setLiquid(0.8, new THREE.Color("#d3ecf6")); ice.setSolid(0.9, new THREE.Color("#e8f6fc"), "cubes");
       root.add(ice.group);
       const rod = mesh(new THREE.CapsuleGeometry(0.0025, 0.16, 6, 12), glassMaterial(0xdff1f5, 2.2), 0, 0.09, 0, false);
       flask.add(rod);
       const drop = V(0, 0.15);
+      let stirred = 0;
       return {
+        hands: {
+          tap: { node: valve, grip: { pose: "pinch", at: V(-0.004, 0, 0.012), r: 0.003 } },
+          swirl: { node: flask, grip: { pose: "wrap", at: V(0, 0.098, 0), r: 0.0155 } },
+          stir: { node: rod, grip: onRod(0.066) },
+        },
         ...base, vessels: [v, bur], drop, focus: V(0, 0.15), width: 0.36, height: 0.32,
         zones: { stand: V(0, 0.34), under: V(0, 0.07), conical_flask: drop, flask: drop },
         tip: V(0, Y - 0.06),
         tap(open) { key.rotation.z = Math.PI / 2 - open * Math.PI / 2; },
-        draw(l, _dt, t) {
+        draw(l, dt, t) {
           fill(v, l);
           show(flask, l.x.show);
           show(rig, l.x.burette, 0);
-          const on = (l.x.burette ?? 0) > 0.5;
+          show(post, Math.max(l.x.stand ?? 0, l.x.burette ?? 0), 0);
+          const on = Math.max(l.x.stand ?? 0, l.x.burette ?? 0) > 0.5;
           this.focus.y = on ? 0.245 : 0.075; this.height = on ? 0.5 : 0.2;
           // Nothing is poured in under a burette: the flask stands to one side first.
           const aside = l.x.aside ?? 0, fx = aside * 0.085, fz = aside * 0.045;
           drop.x = fx; drop.z = fz; tile.position.set(fx, 0.002, fz);
           if (aside > 0.5) this.width = 0.42; else this.width = 0.36;
           show(ice.group, l.x.ice, 0); show(rod, l.x.rod, 0);
-          rod.rotation.z = Math.sin(t * 3) * 0.06; rod.rotation.x = Math.cos(t * 3) * 0.06;
-          const s = l.x.swirl ?? 0;
+          stirred += dt * 5 * (l.x.stir ?? 0);
+          rod.rotation.z = Math.sin(stirred) * 0.06; rod.rotation.x = Math.cos(stirred) * 0.06;
+          const s = (l.x.rod ?? 0) > 0.5 ? 0 : l.x.swirl ?? 0;
           flask.position.set(fx + Math.cos(t * 9) * 0.004 * s, 0.0045, fz + Math.sin(t * 9) * 0.004 * s);
           if (s > 0.1) v.bump(Math.cos(t * 9) * 0.16 * s, Math.sin(t * 9) * 0.16 * s);
-          if (on) bur.setLiquid(l.x.titre ?? 0.96, titrant);
+          if (rig.visible) bur.setLiquid(l.x.titre ?? 0.96, titrant);
         },
       };
     }
@@ -589,7 +604,7 @@ function makeSet(name: SetName, script: StepScript): BenchSet {
       const tapKey = mesh(new THREE.BoxGeometry(0.026, 0.005, 0.005), plain(0x1f6fc4, 0.4), 0, 0.008, 0.006); v.group.add(tapKey);
       const amber = new THREE.Color("#f0cf7a"), mix = new THREE.Color();
       return {
-        ...base, vessels: [v], drop: V(0, Y + 0.17), focus: V(0, 0.17), height: 0.34, zones: { separating_funnel: V(0, Y + 0.17) },
+        ...base, vessels: [v], hands: { shake: { node: hold, grip: { pose: "wrap", at: V(0, 0.127, 0), r: 0.0125 } } }, drop: V(0, Y + 0.17), focus: V(0, 0.17), height: 0.34, zones: { separating_funnel: V(0, Y + 0.17) },
         draw(l, _dt, t) {
           const up = l.x.upper ?? 0, shake = l.x.shaking ?? 0;
           v.setLiquid(l.level, mix.copy(l.color), shake * 0.6);

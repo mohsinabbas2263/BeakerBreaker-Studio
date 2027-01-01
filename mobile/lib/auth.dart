@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import 'api/api.dart';
 import 'push.dart';
@@ -10,6 +11,10 @@ class Auth extends ChangeNotifier {
   bool loading = true;
 
   bool get signedIn => user != null;
+
+  /// False only when the server says so: an older server does not know the question.
+  bool get mustAcceptTerms => user?['terms_accepted'] == false;
+  bool get mustChooseAvatar => user?['avatar_key'] == null;
 
   /// On start: a saved token is checked against /me before it is trusted.
   Future<void> restore() async {
@@ -27,7 +32,7 @@ class Auth extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
-    if (signedIn) Push.start(); // FR-09.6
+    _startPush();
   }
 
   /// FR-01.2: the server decides the role. The mobile app is for students
@@ -46,7 +51,19 @@ class Auth extends ChangeNotifier {
     await api.saveToken(res['token'] as String);
     user = u;
     notifyListeners();
-    Push.start(); // FR-09.6
+    _startPush();
+  }
+
+  /// The box at the first sign-in. The server checks it again and keeps the time.
+  Future<void> acceptTerms(bool ticked) async {
+    await api.post('/terms/accept', {'accepted': ticked});
+    patchUser({'terms_accepted': true});
+    _startPush();
+  }
+
+  /// FR-09.6: a phone is registered for notifications only after the terms are agreed to.
+  void _startPush() {
+    if (signedIn && !mustAcceptTerms) Push.start();
   }
 
   Future<void> refresh() async {
@@ -67,6 +84,9 @@ class Auth extends ChangeNotifier {
       await api.post('/logout');
     } catch (_) {}
     await api.clearToken();
+    try {
+      await WebViewController().clearLocalStorage(); // the 3D lab's copy of the sign-in
+    } catch (_) {}
     user = null;
     notifyListeners();
   }

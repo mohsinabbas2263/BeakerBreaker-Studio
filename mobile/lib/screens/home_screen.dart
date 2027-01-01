@@ -6,6 +6,7 @@ import '../ar/ar_screen.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'experiment_detail_screen.dart';
 import 'notifications_screen.dart';
 import 'shell.dart';
@@ -40,6 +41,7 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: Loader(
+        skeleton: Skeletons.home,
         load: _load,
         builder: (context, d, reload) {
           final tiers = (d['safety']['tiers'] as List).cast<Json>();

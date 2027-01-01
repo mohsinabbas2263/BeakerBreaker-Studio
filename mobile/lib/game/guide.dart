@@ -102,7 +102,12 @@ class _AskGuideState extends State<AskGuide> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: C.sky, borderRadius: BorderRadius.circular(16)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            a['source'] == 'ai' ? const Pill('AI', bg: Colors.white) : const Pill('Lab notes', bg: C.lemon, fg: C.orangeD),
+            a['source'] == 'ai' ? const Pill('AI', bg: Colors.white) : const Pill('AI offline · Lab notes', bg: C.lemon, fg: C.orangeD),
+            if (a['source'] != 'ai') ...[
+              const SizedBox(height: 6),
+              Text("The AI helper can't answer right now. Here are the lab notes for this step instead. Ask your teacher if you are still unsure.",
+                  style: nunito(12, color: C.sub)),
+            ],
             const SizedBox(height: 6),
             Text('${a['text']}', style: nunito(14)),
           ]),

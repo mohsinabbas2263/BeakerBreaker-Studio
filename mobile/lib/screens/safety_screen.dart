@@ -6,6 +6,7 @@ import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/mcq.dart';
+import '../widgets/skeleton.dart';
 
 /// wf_S06, safety training. FR-02.1 four tiers in order, FR-02.2 the next opens only
 /// when the last is passed, FR-02.4 a randomised set each time, FR-02.5 marked on
@@ -89,6 +90,7 @@ class SafetyQuizScreen extends StatefulWidget {
 class _SafetyQuizScreenState extends State<SafetyQuizScreen> {
   Json? _quiz;
   Json? _result;
+  Map<String, int> _answers = {};
   String? _error;
   int _attempt = 0;
 
@@ -112,7 +114,7 @@ class _SafetyQuizScreenState extends State<SafetyQuizScreen> {
     try {
       final res = await api.post('/safety/tiers/${widget.tier}/submit', {'answers': answers, '_safety_session': _quiz!['_safety_session']});
       if (!mounted) return;
-      setState(() => _result = res);
+      setState(() { _result = res; _answers = answers; });
       announceBadges(context, res['badges_awarded']);
       context.read<Auth>().refresh();
     } on ApiError catch (e) {
@@ -128,28 +130,36 @@ class _SafetyQuizScreenState extends State<SafetyQuizScreen> {
       body: _error != null
           ? ErrorView(message: _error!)
           : _quiz == null
-              ? const Spinner()
+              ? const Skeleton(Skeletons.quiz)
               : r != null
                   ? Center(
-                      child: Padding(
+                      child: ListView(
+                        shrinkWrap: true,
                         padding: const EdgeInsets.all(24),
-                        child: BBCard(
-                          color: r['passed'] == true ? C.mint : C.lemon,
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(r['passed'] == true ? (r['certificate'] != null ? '🏅' : '🎉') : '💪', style: const TextStyle(fontSize: 48)),
-                            Text('${r['score']}%', style: fredoka(36)),
-                            Text(
-                              r['passed'] == true
-                                  ? (r['certificate'] != null ? 'All four tiers passed. Your safety certificate is ready!' : 'Tier passed! The next tier is open.')
-                                  : 'You need ${r['pass_mark']}% to pass. Review and try again.',
-                              textAlign: TextAlign.center,
-                              style: nunito(14, weight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 14),
-                            if (r['passed'] != true) FilledButton(onPressed: _start, child: const Text('Try again')),
-                            if (r['passed'] == true) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to safety')),
-                          ]),
-                        ),
+                        children: [
+                          BBCard(
+                            color: r['passed'] == true ? C.mint : C.lemon,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text(r['passed'] == true ? (r['certificate'] != null ? '🏅' : '🎉') : '💪', style: const TextStyle(fontSize: 48)),
+                              Text('${r['score']}%', style: fredoka(36)),
+                              Text(
+                                r['passed'] == true
+                                    ? (r['certificate'] != null ? 'All four tiers passed. Your safety certificate is ready!' : 'Tier passed! The next tier is open.')
+                                    : 'You need ${r['pass_mark']}% to pass. Review and try again.',
+                                textAlign: TextAlign.center,
+                                style: nunito(14, weight: FontWeight.w800),
+                              ),
+                              if ((r['points_awarded'] as int? ?? 0) > 0) ...[
+                                const SizedBox(height: 10),
+                                Pill('⭐ +${r['points_awarded']} XP earned!', bg: C.yellow, fg: C.ink),
+                              ],
+                              const SizedBox(height: 14),
+                              if (r['passed'] != true) FilledButton(onPressed: _start, child: const Text('Try again')),
+                              if (r['passed'] == true) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to safety')),
+                            ]),
+                          ),
+                          if (r['passed'] != true) ..._again(r),
+                        ],
                       ),
                     )
                   : ListView(padding: const EdgeInsets.all(16), children: [
@@ -158,5 +168,37 @@ class _SafetyQuizScreenState extends State<SafetyQuizScreen> {
                       McqForm(key: ValueKey(_attempt), questions: (_quiz!['questions'] as List).cast<Json>(), onSubmit: _submit),
                     ]),
     );
+  }
+
+  /// Which questions to look at again: the student's own answer, never the right one,
+  /// because the next attempt draws from the same bank (FR-02.4).
+  List<Widget> _again(Json r) {
+    final wrong = ((r['wrong_question_ids'] as List?) ?? []).cast<int>();
+    final questions = (_quiz!['questions'] as List).cast<Json>();
+    if (wrong.isEmpty) return const [];
+    return [
+      const SizedBox(height: 18),
+      Text('Look at these again', style: fredoka(18)),
+      Text('Think about the safety rule behind each one, then try again.', style: nunito(13, color: C.sub)),
+      const SizedBox(height: 10),
+      for (final (i, q) in questions.indexed)
+        if (wrong.contains(q['id']))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: BBCard(
+              color: const Color(0xFFFFEAE3),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Q${i + 1}. ${q['prompt']}', style: nunito(14, weight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(
+                  _answers['${q['id']}'] == null
+                      ? 'Not answered'
+                      : 'Your answer: ${(q['options'] as List)[_answers['${q['id']}']!]} ✗',
+                  style: nunito(13, color: C.sub),
+                ),
+              ]),
+            ),
+          ),
+    ];
   }
 }

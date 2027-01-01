@@ -107,6 +107,8 @@ export interface User {
   email: string;
   role: string;
   avatar_key: string | null;
+  /** False until the user agrees to the current Terms and Privacy Policy. */
+  terms_accepted?: boolean;
   total_points: number;
   rank_level: number;
   rank_name: string;

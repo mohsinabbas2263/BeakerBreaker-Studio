@@ -42,6 +42,15 @@ made one, and for no other reason (`FR-01.6`).
 ### `GET /me`
 The current user, with points, rank, streak and the highest safety tier passed.
 
+`terms_accepted` is `false` until the user agrees to the current Terms and Privacy Policy;
+the portal then asks before anything else opens.
+
+### `POST /terms/accept`
+Any role. `{ "accepted": true }`; an unticked or missing box is a `422`. Keeps the version
+(`User::TERMS_VERSION`) and the time, and writes one audit entry. A new version asks everybody
+again. The page is `/terms` on the portal. Other routes are not refused meanwhile, because a
+phone app from before 1 Jan 2027 does not ask.
+
 ### `POST /logout`
 Deletes the token used to make the call.
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'auth.dart';
 import 'push.dart';
+import 'screens/first_sign_in.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
@@ -28,7 +29,11 @@ class BeakerBreakersApp extends StatelessWidget {
       home: Consumer<Auth>(
         builder: (context, auth, _) {
           if (auth.loading) return const Splash();
-          return auth.signedIn ? const Shell() : const LoginScreen();
+          if (!auth.signedIn) return const LoginScreen();
+          // The first sign-in, in the portal's order: the terms, then the avatar.
+          if (auth.mustAcceptTerms) return const AcceptTermsScreen();
+          if (auth.mustChooseAvatar) return const ChooseAvatarScreen();
+          return const Shell();
         },
       ),
     );

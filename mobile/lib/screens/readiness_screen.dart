@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 
 /// FR-08.6: a student sees their own readiness report, and nobody else's (SR-08).
 class ReadinessScreen extends StatelessWidget {
@@ -22,6 +23,7 @@ class ReadinessScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Lab Readiness 📊')),
       body: Loader(
+        skeleton: Skeletons.report,
         load: () async {
           try {
             return await api.get('/readiness');

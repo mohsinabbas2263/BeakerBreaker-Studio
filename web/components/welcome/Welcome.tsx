@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TEAM_EMAIL as EMAIL } from "@/lib/contact";
 
 /**
  * The first page for someone with no account: a principal, a teacher, a parent. Every
@@ -19,7 +20,6 @@ const SALTS = [
 
 const PHONE = { href: "tel:+923069879036", label: "+92 306 9879036" };
 const WHATSAPP = "https://wa.me/923069879036";
-const EMAIL = "morabimergesolutions@gmail.com";
 const TEAM = [
   { name: "Syed Mohsin Abbas", work: "Server, security, all the diagrams and part of the documentation", email: "mohsinabbas2263@gmail.com" },
   { name: "Rabail Mehboob", work: "Idea, screen design and documentation", email: "rabailbutt13@gmail.com" },
@@ -188,7 +188,8 @@ export default function Welcome() {
 
       <footer className={`${wide} py-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-700 text-[#56657a]`}>
         <span>© 2026 Beaker Breakers Studio</span>
-        <Link href="/login" className={`${link} py-2 sm:ml-auto`}>Sign in</Link>
+        <Link href="/terms" className={`${link} py-2 sm:ml-auto`}>Terms and Privacy</Link>
+        <Link href="/login" className={`${link} py-2`}>Sign in</Link>
       </footer>
     </div>
   );

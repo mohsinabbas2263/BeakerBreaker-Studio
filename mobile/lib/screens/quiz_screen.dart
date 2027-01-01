@@ -5,7 +5,9 @@ import '../api/api.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/confetti.dart';
 import '../widgets/mcq.dart';
+import '../widgets/skeleton.dart';
 
 /// wf_S05, the knowledge quiz.
 /// FR-04.1 opens only after every step (the server answers 403 until then).
@@ -65,12 +67,12 @@ class _QuizScreenState extends State<QuizScreen> {
     if (r != null) {
       feedback = {for (final f in (r['feedback'] as List).cast<Json>()) f['question_id'] as int: f};
     }
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(title: const Text('Knowledge Quiz 📝')),
       body: _blocked != null
           ? ErrorView(message: _blocked!)
           : _quiz == null
-              ? const Spinner()
+              ? const Skeleton(Skeletons.quiz)
               : ListView(padding: const EdgeInsets.all(16), children: [
                   if (r != null)
                     BBCard(
@@ -105,5 +107,6 @@ class _QuizScreenState extends State<QuizScreen> {
                   ),
                 ]),
     );
+    return Confetti(fire: r?['passed'] == true, child: page);
   }
 }

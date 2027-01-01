@@ -8,6 +8,7 @@ import { makeProp, type Prop } from "./props";
 import { buildSet, titrant, type BenchSet, type Drawn } from "./sets";
 import { sound } from "./sound";
 import { LabGuide } from "./guide";
+import { gripFor, LabHand, type Grip } from "./hand";
 
 /**
  * The living bench: it shows a step, follows the student's hands while they work, and
@@ -27,6 +28,12 @@ interface Held { id: string; prop: Prop; home: THREE.Vector3; node: THREE.Group;
 type Tween = { t: number; dur: number; fn: (k: number) => void; done: () => void };
 
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+// How the bench's own tools are held.
+const BULB: Grip = { pose: "pinch", at: new THREE.Vector3(0, 0.092, 0), r: 0.0062 };
+const SCOOP: Grip = { pose: "pinch", at: new THREE.Vector3(0.092, 0.0148, 0), r: 0.002 };
+const STRIP: Grip = { pose: "pinch", at: new THREE.Vector3(0.002, 0.018, 0), r: 0.0006 };
+const CYLINDER: Grip = { pose: "wrap", at: new THREE.Vector3(0, 0.062, 0), r: 0.0145 };
+const JUG: Grip = { pose: "wrap", at: new THREE.Vector3(0, 0.022, 0), r: 0.0195 };
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Color();
 
 function toDrawn(l: Look): Drawn {
@@ -80,13 +87,18 @@ export class LabWorld {
   private drops = 0;
   private match: { flame: Flame; until: number } | null = null;
   private setKey = "";
+  /** The student's hands: the right one does the work, the left one minds the burette tap. */
+  private hand = new LabHand(this.root);
+  private left = new LabHand(this.root, -1);
+  /** The bottle a measured liquid is poured from. */
+  private jug: THREE.Group | null = null;
 
   constructor() {
-    this.root.add(this.names, this.bench, this.tray, this.kit, this.fx.points, this.stream.mesh);
+    this.root.add(this.names, this.bench, this.tray, this.kit, this.fx.points, this.stream.mesh, this.hand.root, this.left.root);
   }
   /** Something is moving or changing, so every frame matters. */
   get active() {
-    return this.playing || this.tweens.length > 0 || this.live.flow > 0 || !!this.live.level || (this.live.hold > 0 && this.live.hold < 1) || this.fx.count > 0 || this.time - this.shownAt < 1.6;
+    return this.playing || this.tweens.length > 0 || this.live.flow > 0 || !!this.live.level || (this.live.hold > 0 && this.live.hold < 1) || this.fx.count > 0 || this.hand.moving || this.left.moving || this.time - this.shownAt < 1.6;
   }
   private shownAt = 0;
   private names = new THREE.Group();
@@ -117,7 +129,8 @@ export class LabWorld {
     let best = -1;
     for (const kind of order) { best = steps.findIndex(s => s.kind === kind); if (best >= 0) break; }
     this.show(slug, steps, Math.max(0, best), {});
-    this.tray.clear(); this.kit.clear(); this.toolVessel = null;
+    this.tray.clear(); this.kit.clear(); this.toolVessel = null; this.jug = null;
+    this.hand.hide(); this.left.hide();
     this.marks.splice(0).forEach(m => m.removeFromParent());
     this.props = [];
     const kind = steps[Math.max(0, best)]?.kind;
@@ -133,6 +146,14 @@ export class LabWorld {
     this.guide = new LabGuide(avatar);
     if (this.set) this.guide.stand(this.set.width);
     this.root.add(this.guide.root);
+  }
+
+  /** How high the hand works in this step, so that the camera leaves room for it. */
+  get reachY(): number {
+    const kind = this.step?.kind, y = this.set.drop.y;
+    if (kind === "choose") return y + 0.1;
+    if (kind === "measure") return this.tool === "dropper" ? y + 0.15 : this.tool === "cylinder" ? 0.285 : this.tool === "balance" ? 0.26 : 0;
+    return kind === "add_until" && !this.set.hands?.tap ? y + 0.13 : 0;
   }
 
   setPixels(h: number, ratio = 1) { this.fx.setPixels(h, ratio); }
@@ -188,6 +209,8 @@ export class LabWorld {
   }
 
   private layTray(step: Step) {
+    this.hand.release(); this.left.release();
+    this.hand.gloved = this.left.gloved = step.kind !== "gear";
     this.tray.clear();
     this.props.forEach(p => disposeTree(p.node));
     this.props = [];
@@ -213,6 +236,7 @@ export class LabWorld {
 
   private layTool(step: Step) {
     disposeTree(this.kit); this.kit.clear();
+    if (this.jug) { disposeTree(this.jug); this.jug.removeFromParent(); this.jug = null; }
     this.toolVessel = null; this.readout = null;
     this.tool = toolFor(step);
     const max = step.config.max ?? 50;
@@ -235,19 +259,19 @@ export class LabWorld {
     } else if (this.tool === "dropper") {
       const d = dropper(this.stage?.script.pour ?? "#eef6fa");
       const at = this.dropPoint(A); d.position.set(at.x, at.y + 0.028, at.z);
-      this.kit.position.set(0, 0, 0); this.kit.add(d);
+      this.kit.position.set(0, 0, 0); this.kit.add(d); this.hand.grab(d, BULB);
     }
     if (step.kind === "add_until") {
       const u = step.config.unit ?? "";
       const at = this.dropPoint(A);
-      if (u === "drops" && !this.stage?.start.x?.burette) { const d = dropper(this.stage?.script.pour ?? "#eef6fa"); d.position.set(at.x, at.y + 0.028, at.z); this.kit.position.set(0, 0, 0); this.kit.add(d); }
+      if (u === "drops" && !this.stage?.start.x?.burette) { const d = dropper(this.stage?.script.pour ?? "#eef6fa"); d.position.set(at.x, at.y + 0.028, at.z); this.kit.position.set(0, 0, 0); this.kit.add(d); this.hand.grab(d, BULB); }
       else if (/spoon|spatula|granule/.test(u)) {
         const s = new THREE.Group(); s.name = "scoop";
         const blade = mesh(new THREE.SphereGeometry(0.012, 24, 12, 0, 7, Math.PI / 2, Math.PI / 2).scale(1.25, 0.45, 0.85), new THREE.MeshStandardMaterial({ color: 0xc4cacf, metalness: 0.95, roughness: 0.25, side: THREE.DoubleSide }), 0, 0.005, 0);
         const handle = mesh(new THREE.BoxGeometry(0.1, 0.0016, 0.006), steel(), 0.06, 0.006, 0); handle.rotation.z = 0.12; handle.position.y = 0.011;
         const load = mesh(new THREE.SphereGeometry(0.009, 20, 10, 0, 7, 0, Math.PI / 2).scale(1.2, 0.5, 0.8), plain(this.stage?.end.solidColor ?? "#fff", 0.95), 0, 0.004, 0); load.name = "load";
         s.add(blade, handle, load); s.position.set(0.09, at.y + 0.03, 0.03);
-        this.kit.position.set(0, 0, 0); this.kit.add(s);
+        this.kit.position.set(0, 0, 0); this.kit.add(s); this.hand.grab(s, SCOOP);
       }
     }
   }
@@ -269,6 +293,7 @@ export class LabWorld {
   /** Shows the parts already placed and hides what the student is wearing. */
   placed(progress: StepActionResponse["progress"]) {
     if (!this.stage || !this.step) return;
+    if (progress.worn?.includes("gloves")) this.hand.gloved = true;
     for (const id of progress.worn ?? []) { const p = this.props.find(q => q.id === id); if (p) { p.gone = true; p.node.visible = false; } }
     if (this.step.kind !== "place") return;
     const x: Record<string, number> = {}, tubes = [...(this.stage.start.tubes ?? [])];
@@ -297,9 +322,10 @@ export class LabWorld {
   drag(id: string, world: THREE.Vector3 | null) {
     const p = this.held(id);
     if (!p) return;
-    if (world) p.node.position.copy(this.root.worldToLocal(world.clone()));
-    else { const from = p.node.position.clone(); void this.tween(0.35, k => p.node.position.lerpVectors(from, p.home, ease(k))); }
+    if (world) { this.take(p); p.node.position.copy(this.root.worldToLocal(world.clone())); }
+    else { const from = p.node.position.clone(); void this.tween(0.35, k => p.node.position.lerpVectors(from, p.home, ease(k))).then(() => this.hand.release(p.prop.group)); }
   }
+  private take(p: Held) { this.hand.grab(p.prop.group, gripFor(p.id, p.prop.use, p.node.scale.x)); }
   hover(id: string | null) { for (const p of this.props) p.lift = p.id === id ? 1 : 0; }
 
   // ── after the server's answer ───────────────────────────────────────────────
@@ -316,16 +342,16 @@ export class LabWorld {
         sound().wrong();
         if (step.kind === "add_until") { this.live.amount = 0; this.drops = 0; }
         const p = typeof action.item === "string" ? this.held(action.item) : null;
-        if (p) await this.refuse(p, step.kind === "gear" ? null : this.zonePos(String(action.zone ?? this.zoneIds()[0])));
+        if (p) { this.take(p); await this.refuse(p, step.kind === "gear" ? null : this.zonePos(String(action.zone ?? this.zoneIds()[0]))); this.hand.release(p.prop.group); }
         return;
       }
       switch (step.kind) {
-        case "gear": { const p = this.held(String(action.item)); if (p) await this.wear(p); break; }
-        case "choose": { const p = this.held(String(action.item)); if (p) await this.use(p, stage); this.finish(stage); await this.wait(stage.script.watch ?? 1.4); break; }
+        case "gear": { const p = this.held(String(action.item)); if (p) { this.take(p); await this.wear(p); this.hand.release(); if (p.id === "gloves") this.hand.gloved = true; } break; }
+        case "choose": { const p = this.held(String(action.item)); if (p) { this.take(p); await this.use(p, stage); this.hand.release(p.prop.group); } this.finish(stage); await this.wait(stage.script.watch ?? 1.4); break; }
         case "place": {
           const p = this.held(String(action.item));
           const z = String(action.zone);
-          if (p) { p.gone = true; await this.fly(p, this.zonePos(z), 0.5); sound().clink(); p.node.visible = false; }
+          if (p) { this.take(p); p.gone = true; await this.fly(p, this.zonePos(z), 0.6); sound().clink(); p.node.visible = false; this.hand.release(); }
           if (res.step_complete) { this.finish(stage); if (stage.end.level && stage.set === "filter") this.spill = 3; await this.wait(stage.script.watch ?? 1.1); }
           else this.placed(res.progress);
           break;
@@ -342,6 +368,13 @@ export class LabWorld {
   }
 
   private finish(stage: Stage) { this.goal = stage.end; this.pace = 3.2 / Math.max(0.9, (stage.script.watch ?? 1.6) * 0.62); }
+
+  /** Pouring into vessel `i` of `n`: a rack's later tubes stay as they are until it is their turn. */
+  private reach(stage: Stage, i: number, n: number) {
+    this.finish(stage);
+    const { start, end } = stage;
+    if (i < n - 1 && end.tubes) this.goal = { ...start, tubes: end.tubes.map((t, j) => (j <= i ? t : start.tubes?.[j] ?? {})) };
+  }
 
   private tween(dur: number, fn: (k: number) => void): Promise<void> {
     return new Promise(done => { if (this.gone) return done(); this.tweens.push({ t: 0, dur, fn, done }); });
@@ -384,7 +417,7 @@ export class LabWorld {
         const mouth = to.clone().add(A.set(0.008, 0.022, 0)), pose = mouth.clone().sub(lip);
         await this.fly(p, pose.clone().add(A.set(0.012, 0.03, 0)), 0.55, 0.5);
         await this.fly(p, pose, 0.35, tilt);
-        this.finish(stage);
+        this.reach(stage, targets.indexOf(to), targets.length);
         await this.pourFor(1.05, () => mouth, () => this.landing(to), p.prop.color, 0.0021);
       }
       await this.fly(p, p.home, 0.6);
@@ -447,10 +480,12 @@ export class LabWorld {
   private async testPaper(before: number, after: number) {
     const s = mesh(new THREE.BoxGeometry(0.009, 0.046, 0.0008), plain(before, 0.95)), at = this.set.drop;
     this.root.add(s);
+    this.hand.grab(s, STRIP);
     await this.tween(0.5, k => s.position.set(at.x + 0.05 * (1 - ease(k)), at.y + 0.05 - ease(k) * 0.018, at.z + 0.004));
     const m = s.material as THREE.MeshStandardMaterial, from = m.color.clone();
     await this.tween(1.5, k => m.color.copy(from).lerp(C.set(after), k));
     await this.wait(0.5);
+    this.hand.release(s);
     s.removeFromParent(); disposeTree(s);
   }
 
@@ -462,23 +497,29 @@ export class LabWorld {
     const node = this.kit, home = node.position.clone(), color = stage.script.pour ?? "#eef6fa", held = this.fillOf();
     const tilt = 1.86, lip = new THREE.Vector3(-0.0135, 0.15, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), tilt);
     let i = 0;
+    this.hand.grab(node, CYLINDER);
     for (const to of targets) {
       const mouth = to.clone().add(A.set(0.006, 0.02, 0)), pose = mouth.clone().sub(lip), from = node.position.clone(), r = node.rotation.z;
       await this.tween(0.8, k => { const e = ease(k); node.position.lerpVectors(from, pose, e); node.position.y += Math.sin(e * Math.PI) * 0.04; node.rotation.z = r + (tilt - r) * Math.max(0, e * 1.4 - 0.4); v.hold.x = 0; });
-      this.finish(stage);
+      this.reach(stage, i, targets.length);
       const start = 1 - i / targets.length, end = 1 - (i + 1) / targets.length;
       await this.pourFor(1.2, () => mouth, () => this.landing(to), color, 0.0019, k => { this.toolLevel = held * (start + (end - start) * k); });
       i++;
     }
     const from = node.position.clone();
     await this.tween(0.6, k => { const e = ease(k); node.position.lerpVectors(from, home, e); node.rotation.z = tilt * (1 - e); });
+    this.hand.release(node);
     this.live.amount = 0; this.toolLevel = null;
   }
   private toolLevel: number | null = null;
   private fillOf() { const c = this.step?.config; return c ? THREE.MathUtils.clamp((this.live.amount - (c.min ?? 0)) / ((c.max ?? 50) - (c.min ?? 0)), 0, 1) : 0; }
 
+  /** The vessel under a point: in a rack, the tube being filled. */
+  private vesselAt(to: THREE.Vector3): Vessel | undefined {
+    return this.set.vessels.find(o => Math.abs(this.local(o.group, B).x - to.x) < 0.02) ?? this.set.vessels[0];
+  }
   private landing(to: THREE.Vector3): THREE.Vector3 {
-    const v = this.set.vessels.find(o => Math.abs(this.local(o.group, B).x - to.x) < 0.02) ?? this.set.vessels[0];
+    const v = this.vesselAt(to);
     if (!v) return to.clone().setY(0.01);
     const at = this.local(v.group, new THREE.Vector3());
     return new THREE.Vector3(at.x, at.y + v.landY * v.group.scale.y + 0.001, at.z);
@@ -490,7 +531,7 @@ export class LabWorld {
       const land = to();
       this.stream.show(from(), land, r * Math.min(1, k * 8, (1 - k) * 8 + 0.05), color, this.time);
       sound().loop("pour", 1);
-      this.set.vessels[0]?.bump((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5);
+      this.vesselAt(land)?.bump((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5);
       if (Math.random() < 0.6) this.fx.emit({ pos: land, vel: new THREE.Vector3((Math.random() - 0.5) * 0.03, -0.02, (Math.random() - 0.5) * 0.03), life: 0.9, size: 0.012, grow: 1.4, alpha: 0.22, color, kind: "soft" });
       also?.(k);
     });
@@ -525,6 +566,9 @@ export class LabWorld {
     this.fx.emit({ pos: at, vel: new THREE.Vector3(0, -0.05, 0), gravity: -3.4, life: 0.6, size: 0.0052, alpha: 0.95, color: this.stage?.script.pour ?? "#eef6fa", kind: "drop", limitY: this.landing(this.set.drop).y });
     sound().drip();
     this.set.vessels[0]?.bump(0.12);
+    const bulb = this.kit.getObjectByName("bulb"), tap = this.set.hands?.tap;
+    if (bulb) void this.tween(0.24, k => bulb.scale.set(1, 1, 1 - Math.sin(k * Math.PI) * 0.35));
+    else if (tap && this.look.x.burette) this.left.grab(tap.node, tap.grip, 0.9);
     this.flash();
   }
   /** Where the drop lands the colour changes for a moment, before swirling spreads it. */
@@ -568,6 +612,39 @@ export class LabWorld {
     }
   }
 
+  /** Whatever moves on the bench by itself in this frame is moved by a hand. */
+  private handle() {
+    const { step, live, set, goal } = this, h = set.hands ?? {}, x = goal.x ?? {};
+    const adding = step?.kind === "add_until" && !this.playing;
+    if (h.tap && adding && live.flow > 0) this.left.grab(h.tap.node, h.tap.grip, 0.35);
+    const stirring = (this.look.x.rod ?? 0) > 0.5 && (x.stir ?? 0) >= 0.4;
+    const now = h.shake && (x.shaking ?? 0) > 0.2 ? h.shake : h.stir && stirring ? h.stir : h.swirl && !(this.look.x.rod ?? 0) && (x.swirl ?? 0) > 0.02 ? h.swirl : null;
+    if (now) (this.kit.getObjectByName("scoop") ? this.left : this.hand).grab(now.node, now.grip, 0.35);   // the right hand has the spoon
+    this.pourIn();
+  }
+  /** While something is being measured out, the bottle it comes from is held over the glass. */
+  private pourIn() {
+    const { live, step, toolVessel: v } = this;
+    const pouring = live.flow > 0 && !this.playing && (!!v || (step?.kind === "add_until" && !this.set.tap));
+    if (pouring && !this.jug) {
+      const b = new Vessel("bottle"); b.setLiquid(0.5, C.set(this.stage?.script.pour ?? "#eef6fa"));
+      this.jug = new THREE.Group(); this.jug.add(b.group); b.group.scale.setScalar(0.62);
+      this.root.add(this.jug);
+    }
+    const j = this.jug;
+    if (!j) return;
+    // It comes and leaves with the hand.
+    const held = pouring || this.hand.holds(j);
+    if (held || this.hand.carries(j)) {
+      const tilt = 1.75, from = v ? this.local(v.group, new THREE.Vector3()).add(A.set(0.012, (v.mouthY + 0.055) * v.group.scale.y, 0)) : this.set.drop.clone().add(A.set(0.02, 0.07, 0));
+      j.rotation.z = tilt;
+      j.position.copy(from).sub(A.set(-0.0072, 0.063, 0).applyAxisAngle(B.set(0, 0, 1), tilt));
+      if (pouring) this.hand.grab(j, JUG, 0.35);
+      if (!held) j.position.add(this.hand.offset);
+    }
+    j.visible = held || this.hand.carries(j);
+  }
+
   // ── every frame ─────────────────────────────────────────────────────────────
 
   tick(dt: number, t: number, camera: THREE.Camera) {
@@ -587,6 +664,8 @@ export class LabWorld {
     for (const v of this.set.vessels) v.tick(dt);
     this.set.tap?.(this.step?.kind === "add_until" ? this.live.flow : 0);
     this.match?.flame.tick(dt, t);
+    this.handle();
+    this.hand.tick(dt); this.left.tick(dt);
 
     // The measuring tool.
     const v = this.toolVessel;
@@ -625,7 +704,7 @@ export class LabWorld {
       // Readable from across a table and on a small phone alike.
       const s = g.children[2], [sx, sy] = s.userData.size as number[], k = this.nameSize * THREE.MathUtils.clamp(camera.getWorldPosition(A).distanceTo(s.getWorldPosition(B)) / this.root.getWorldScale(new THREE.Vector3()).x / 0.85, 0.7, 2.6);
       s.scale.set(sx * k, sy * k, 1);
-      const w = g.userData.when as string | undefined; g.visible = !w || (this.look.x[w] ?? 0) > 0.5;
+      const w = g.userData.when as string | undefined; g.visible = !w || w.split("|").some(p => (this.look.x[p] ?? 0) > 0.5);
     }
 
     for (const p of this.props) {
@@ -685,6 +764,7 @@ export class LabWorld {
     this.gone = true;
     this.tweens.splice(0).forEach(w => w.done());
     sound().quiet();
+    this.hand.dispose(); this.left.dispose();
     disposeTree(this.root);
     this.root.removeFromParent();
   }
@@ -706,7 +786,7 @@ function dropper(color: string): THREE.Group {
   const g = new THREE.Group();
   const glass = mesh(new THREE.LatheGeometry([[0.0008, 0], [0.0012, 0.02], [0.0036, 0.03], [0.0036, 0.075]].map(([x, y]) => new THREE.Vector2(x, y)), 24), glassMaterial(0xe9f6f8, 1.5), 0, 0, 0, false);
   const inside = mesh(cyl(0.003, 0.003, 0.03, 20), new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.05, depthWrite: false }), 0, 0.046, 0, false);
-  const bulb = mesh(new THREE.CapsuleGeometry(0.0062, 0.016, 8, 20), plain(0x8f2f24, 0.6), 0, 0.09, 0);
+  const bulb = mesh(new THREE.CapsuleGeometry(0.0062, 0.016, 8, 20), plain(0x8f2f24, 0.6), 0, 0.09, 0); bulb.name = "bulb";
   g.add(glass, inside, bulb);
   return g;
 }
