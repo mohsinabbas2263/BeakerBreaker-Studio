@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'experiment_detail_screen.dart';
 
 /// wf_S03, the experiment library. FR-03.1 the student's own licensed experiments,
@@ -23,6 +24,7 @@ class _ExperimentsScreenState extends State<ExperimentsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Experiments 🔬')),
       body: Loader(
+        skeleton: Skeletons.experiments,
         load: () => api.get('/experiments'),
         builder: (context, d, reload) {
           final topics = (d['topics'] as List).cast<String>();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api.dart';
 import '../theme.dart';
+import 'skeleton.dart';
 
 /// The four profile avatars; the keys match User::AVATARS on the server.
 const kAvatars = ['avatar-girl1', 'avatar-girl2', 'avatar-boy1', 'avatar-boy2'];
@@ -29,10 +30,11 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Loads a JSON endpoint and shows a spinner, an error with Retry, or the content.
+/// Loads a JSON endpoint and shows a loading shape, an error with Retry, or the content.
 class Loader extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder});
+  const Loader({super.key, required this.load, required this.builder, this.skeleton = Skeletons.list});
   final Future<Json> Function() load;
+  final Skeletons skeleton;
   final Widget Function(BuildContext context, Json data, Future<void> Function() reload) builder;
 
   @override
@@ -63,15 +65,9 @@ class _LoaderState extends State<Loader> {
     if (_error != null && _data == null) {
       return ErrorView(message: _error!.message, onRetry: () { setState(() => _error = null); _reload(); });
     }
-    if (_data == null) return const Spinner();
+    if (_data == null) return Skeleton(widget.skeleton);
     return widget.builder(context, _data!, _reload);
   }
-}
-
-class Spinner extends StatelessWidget {
-  const Spinner({super.key});
-  @override
-  Widget build(BuildContext context) => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator(color: C.blueD)));
 }
 
 class ErrorView extends StatelessWidget {

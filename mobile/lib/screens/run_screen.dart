@@ -7,6 +7,7 @@ import '../game/game_step.dart';
 import '../game/guide.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'quiz_screen.dart';
 
 /// wf_S04 Game Mode: the experiment played step by step through the game engine.
@@ -48,7 +49,7 @@ class _RunScreenState extends State<RunScreen> {
           body: r.error != null
               ? ErrorView(message: r.error!)
               : r.current == null
-                  ? const Spinner()
+                  ? const Skeleton(Skeletons.run)
                   : r.finished
                       ? _Finished(runner: r, avatar: avatar)
                       : ListView(padding: const EdgeInsets.all(16), children: [

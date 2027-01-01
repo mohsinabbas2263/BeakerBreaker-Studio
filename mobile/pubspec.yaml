@@ -39,6 +39,8 @@ dependencies:
   provider: ^6.1.5+1
   google_fonts: ^9.0.0
   permission_handler: ^13.0.2
+  webview_flutter: ^4.13.0
+  webview_flutter_android: any # the version webview_flutter brings
   arcore_flutter_plus: ^1.0.2
   arkit_plugin: ^1.5.0
   vector_math: ^2.4.4

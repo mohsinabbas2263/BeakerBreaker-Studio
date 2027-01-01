@@ -5,6 +5,7 @@ import '../api/api.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'notifications_screen.dart';
 import 'readiness_screen.dart';
 
@@ -18,6 +19,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My Profile')),
       body: Loader(
+        skeleton: Skeletons.profile,
         load: () => api.get('/profile'),
         builder: (context, p, reload) {
           final badges = (p['badges'] as List).cast<Json>();

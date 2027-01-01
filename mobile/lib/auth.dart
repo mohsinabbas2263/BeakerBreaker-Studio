@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import 'api/api.dart';
 import 'push.dart';
@@ -67,6 +68,9 @@ class Auth extends ChangeNotifier {
       await api.post('/logout');
     } catch (_) {}
     await api.clearToken();
+    try {
+      await WebViewController().clearLocalStorage(); // the 3D lab's copy of the sign-in
+    } catch (_) {}
     user = null;
     notifyListeners();
   }

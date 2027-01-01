@@ -6,6 +6,7 @@ import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/mcq.dart';
+import '../widgets/skeleton.dart';
 
 /// wf_S05, the knowledge quiz.
 /// FR-04.1 opens only after every step (the server answers 403 until then).
@@ -70,7 +71,7 @@ class _QuizScreenState extends State<QuizScreen> {
       body: _blocked != null
           ? ErrorView(message: _blocked!)
           : _quiz == null
-              ? const Spinner()
+              ? const Skeleton(Skeletons.quiz)
               : ListView(padding: const EdgeInsets.all(16), children: [
                   if (r != null)
                     BBCard(
