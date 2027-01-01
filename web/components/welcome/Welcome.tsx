@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TEAM_EMAIL as EMAIL } from "@/lib/contact";
 
 /**
  * The first page for someone with no account: a principal, a teacher, a parent. Every
@@ -19,7 +20,6 @@ const SALTS = [
 
 const PHONE = { href: "tel:+923069879036", label: "+92 306 9879036" };
 const WHATSAPP = "https://wa.me/923069879036";
-const EMAIL = "morabimergesolutions@gmail.com";
 const TEAM = [
   { name: "Syed Mohsin Abbas", work: "Server, security, all the diagrams and part of the documentation", email: "mohsinabbas2263@gmail.com" },
   { name: "Rabail Mehboob", work: "Idea, screen design and documentation", email: "rabailbutt13@gmail.com" },

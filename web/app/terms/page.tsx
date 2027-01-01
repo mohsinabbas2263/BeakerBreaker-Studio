@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { TEAM_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Terms and Privacy Policy | Beaker Breakers Studio" };
-
-/** The team's address for questions about the terms. To be filled in by the team. */
-const CONTACT = "[add team email here]";
 
 /**
  * Open to everyone, signed in or not. After an important change, give User::TERMS_VERSION
@@ -105,7 +103,7 @@ export default function TermsPage() {
         <p>We may update these terms from time to time. If we make important changes, we will let you know in the app.</p>
 
         <H>11. Contact us</H>
-        <p>For any questions about these terms or your data, contact the Beaker Breakers Studio team at: {CONTACT}</p>
+        <p>For any questions about these terms or your data, contact the Beaker Breakers Studio team at: <a href={`mailto:${TEAM_EMAIL}`} className="font-800 text-[#0b6aa3] underline underline-offset-4 break-all">{TEAM_EMAIL}</a></p>
       </main>
     </div>
   );
