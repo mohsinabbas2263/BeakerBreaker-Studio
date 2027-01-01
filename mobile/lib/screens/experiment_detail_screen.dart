@@ -8,6 +8,7 @@ import '../widgets/skeleton.dart';
 import 'lab_screen.dart';
 import 'quiz_screen.dart';
 import 'run_screen.dart';
+import 'safety_screen.dart';
 
 /// wf_S03 detail: the equation and note (FR-03.6), why it is locked (FR-03.3),
 /// and Start or Resume (FR-03.5), in Game Mode or AR Mode (FR-05.1).
@@ -65,7 +66,17 @@ class ExperimentDetailScreen extends StatelessWidget {
             if (!allowed)
               BBCard(
                 color: C.coral,
-                child: Text('🔒 ${access['reason'] ?? 'This experiment is locked.'}', style: nunito(14, weight: FontWeight.w800)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('🔒 ${access['reason'] ?? 'This experiment is locked.'}', style: nunito(14, weight: FontWeight.w800)),
+                  if (access['code'] == 'safety_tier_1_required') ...[
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: C.orangeD),
+                      onPressed: () => open(const SafetyScreen()),
+                      child: const Text('Go to Safety Training'),
+                    ),
+                  ],
+                ]),
               )
             else ...[
               BBCard(

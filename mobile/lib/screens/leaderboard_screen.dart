@@ -17,14 +17,16 @@ class LeaderboardScreen extends StatelessWidget {
         load: () => api.get('/leaderboard'),
         builder: (context, d, reload) {
           final rows = (d['rows'] as List).cast<Json>();
+          final mine = d['me'] as Json?;
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: rows.length,
+              itemCount: rows.length + 1,
               separatorBuilder: (context, i) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final r = rows[i];
+              itemBuilder: (context, n) {
+                if (n == 0) return _mine(mine, rows.isEmpty);
+                final r = rows[n - 1];
                 final me = r['is_me'] == true;
                 final pos = r['position'] as int;
                 final medal = pos == 1 ? '🥇' : pos == 2 ? '🥈' : pos == 3 ? '🥉' : '$pos';
@@ -49,6 +51,35 @@ class LeaderboardScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// The student's own place, at the top, so nobody has to look for it in a long class.
+  Widget _mine(Json? me, bool nobody) {
+    if (me == null || nobody) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text('No classmates yet. Be the first!', textAlign: TextAlign.center, style: nunito(15, color: C.sub)),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: BBCard(
+        color: C.sky,
+        child: Row(children: [
+          Text('#${me['position']}', style: fredoka(22, color: const Color(0xFF0277BD))),
+          const SizedBox(width: 12),
+          Avatar(me['avatar_key'] as String?, size: 44),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('You', style: fredoka(16)),
+              Text('${me['rank_name']}', style: nunito(12, color: C.sub)),
+            ]),
+          ),
+          Text('${me['total_points']} XP', style: nunito(15, color: C.orangeD, weight: FontWeight.w900)),
+        ]),
       ),
     );
   }

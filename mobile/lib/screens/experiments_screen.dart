@@ -48,7 +48,18 @@ class _ExperimentsScreenState extends State<ExperimentsScreen> {
                       () => setState(() => _difficulty = _difficulty == level ? null : level)),
               ]),
               const SizedBox(height: 12),
-              if (shown.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('No experiments match.', textAlign: TextAlign.center, style: nunito(14, color: C.sub))),
+              // Licensing: none at all means no class yet, or a class the school is not licensed for.
+              if (all.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(children: [
+                    const Text('🧫', style: TextStyle(fontSize: 44)),
+                    const SizedBox(height: 8),
+                    Text('No experiments for your class yet', textAlign: TextAlign.center, style: fredoka(17)),
+                    Text('Ask your teacher or school administrator to add you to your class.', textAlign: TextAlign.center, style: nunito(14, color: C.sub)),
+                  ]),
+                )
+              else if (shown.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('No experiments match.', textAlign: TextAlign.center, style: nunito(14, color: C.sub))),
               for (final e in shown) _ExperimentCard(e, onReturn: reload),
             ]),
           );

@@ -8,16 +8,12 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../api/api.dart';
+import '../api/portal.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/skeleton.dart';
 import 'quiz_screen.dart';
 import 'run_screen.dart';
-
-/// The address of the web portal. On the live server the portal and the API share one
-/// address, so it comes from API_URL; --dart-define=WEB_URL=... sets it when they differ.
-const _webUrl = String.fromEnvironment('WEB_URL');
-final Uri _portal = Uri.parse(_webUrl.isNotEmpty ? _webUrl : kApiUrl);
 
 /// Game Mode on the 3D bench (FR-03.4). The bench is the web portal's own run page, so
 /// the app and the portal show the same laboratory and need no AR. The page plays
@@ -70,7 +66,7 @@ class _LabScreenState extends State<LabScreen> {
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
-          if (uri == null || !uri.hasAuthority || uri.host == _portal.host) return NavigationDecision.navigate;
+          if (uri == null || !uri.hasAuthority || uri.host == portal.host) return NavigationDecision.navigate;
           // The sign-in below belongs to the portal; no other site is opened here.
           if (request.isMainFrame) _fail('The 3D lab could not be opened.');
           return NavigationDecision.prevent;
@@ -120,7 +116,7 @@ class _LabScreenState extends State<LabScreen> {
       'localStorage.setItem("bb_lab_view","3d");'
       'location.replace(${js(_startUrl)});'
       '</script>',
-      baseUrl: '${_portal.origin}/',
+      baseUrl: '${portal.origin}/',
     ));
   }
 

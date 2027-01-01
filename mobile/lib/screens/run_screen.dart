@@ -7,6 +7,7 @@ import '../game/game_step.dart';
 import '../game/guide.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/confetti.dart';
 import '../widgets/skeleton.dart';
 import 'quiz_screen.dart';
 
@@ -51,7 +52,7 @@ class _RunScreenState extends State<RunScreen> {
               : r.current == null
                   ? const Skeleton(Skeletons.run)
                   : r.finished
-                      ? _Finished(runner: r, avatar: avatar)
+                      ? Confetti(fire: true, child: _Finished(runner: r, avatar: avatar))
                       : ListView(padding: const EdgeInsets.all(16), children: [
                           BBCard(
                             child: Column(children: [

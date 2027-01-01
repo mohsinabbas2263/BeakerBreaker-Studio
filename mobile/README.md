@@ -27,6 +27,9 @@ adb reverse tcp:8000 tcp:8000
 flutter run --dart-define=API_URL=http://localhost:8000/api
 ```
 
+The 3D lab and the Terms page are pages of the web portal. When the portal and the API do
+not share one address, add `--dart-define=WEB_URL=https://<portal>`.
+
 ## What is where
 
 | Folder | |
@@ -34,7 +37,7 @@ flutter run --dart-define=API_URL=http://localhost:8000/api
 | `lib/api/` | The API client. The token is kept in the platform's secure storage (`SR-03`). |
 | `lib/game/` | The game engine client: `game_runner.dart` (the moves), `game_step.dart` (the 9 step kinds), `lab_items.dart` (generated). |
 | `lib/ar/` | AR Mode: ARCore on Android, ARKit on iOS, and the simulation (`FR-05.4`), all drawing the bench in `bench.dart`. |
-| `lib/screens/` | Login, home with missions, labs, game runner, quiz, safety, leaderboard, profile, messages, readiness. |
+| `lib/screens/` | Login, sign-in code, forgotten password, the terms and avatar at the first sign-in, home with missions, labs, game runner, quiz, safety, leaderboard, profile, messages, readiness. |
 | `tool/gen_lab_items.py` | Regenerates `lib/game/lab_items.dart` from `web/lib/labItems.ts`, so both clients name items the same way. |
 
 ```bash
@@ -99,3 +102,4 @@ Camera permission: under Swift Package Manager `permission_handler` enables it f
 | Run on a real phone, live AR | ❌ not yet: needs an Android phone with ARCore (`NFR-12`) |
 | iOS build (Codemagic, unsigned) | ✅ 13 Nov 2026, build 2 (commit 13809d4), Flutter 3.47.9 on a Mac mini M2: analyze, release build and an 8.7 MB `.ipa`. Build 1 failed only because Codemagic's "stable" was Flutter 3.50 |
 | Run on an iPhone | ❌ not yet |
+| First sign-in (terms, avatar), sign-in code, forgotten password, safety review, confetti (1 Jan 2027) | ❌ written without Flutter at hand: run `flutter analyze` and try them on a phone |

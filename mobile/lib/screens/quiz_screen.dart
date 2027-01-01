@@ -5,6 +5,7 @@ import '../api/api.dart';
 import '../auth.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/confetti.dart';
 import '../widgets/mcq.dart';
 import '../widgets/skeleton.dart';
 
@@ -66,7 +67,7 @@ class _QuizScreenState extends State<QuizScreen> {
     if (r != null) {
       feedback = {for (final f in (r['feedback'] as List).cast<Json>()) f['question_id'] as int: f};
     }
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(title: const Text('Knowledge Quiz 📝')),
       body: _blocked != null
           ? ErrorView(message: _blocked!)
@@ -106,5 +107,6 @@ class _QuizScreenState extends State<QuizScreen> {
                   ),
                 ]),
     );
+    return Confetti(fire: r?['passed'] == true, child: page);
   }
 }
