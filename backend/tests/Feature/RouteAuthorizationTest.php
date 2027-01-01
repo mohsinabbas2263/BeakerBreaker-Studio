@@ -28,7 +28,7 @@ class RouteAuthorizationTest extends TestCase
     ];
 
     /** Open to every signed-in role. */
-    private const ANY_ROLE = ['api/me', 'api/logout'];
+    private const ANY_ROLE = ['api/me', 'api/logout', 'api/terms/accept'];
 
     /** @return list<array{0: string, 1: string, 2: RoutingRoute}> method, address with real ids, route */
     private function guarded(): array

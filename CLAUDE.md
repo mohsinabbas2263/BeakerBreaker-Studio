@@ -221,6 +221,12 @@ Record any further ones here, with the reason. These three are already decided:
     ended licence back (`App\Services\ClockGuard`). On only with `CLOCK_GUARD`, which
     `deploy/docker-compose.school.yml` sets; off in the cloud. The owner of the computer can
     still get round it, so the contract covers it too. Chapter 4's data dictionary needs this row.
+15. **Terms and Privacy Policy, agreed to at the first sign-in** (asked for by Rabail, 1 Jan 2027).
+    Two columns on `users`, `terms_version` and `terms_accepted_at`. She asked for the tick box
+    on a sign-up page; `FR-01.6` allows none, so the portal asks before anything else opens.
+    The page is `web/app/terms`: what it says about data must stay true of the code, and an
+    important change needs a new `User::TERMS_VERSION`, which asks everybody again. The phone
+    app and the administrator panel do not ask yet. Chapter 4's data dictionary needs the columns.
 
 Not a deviation, but the report must match: UC-01 says a user signs in with "school
 identifier and password". The data dictionary has only `email`, and the code signs in

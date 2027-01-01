@@ -39,6 +39,7 @@ Route::post('/sign-in-code', [AuthController::class, 'useSignInCode'])->middlewa
 Route::middleware(['auth:sanctum', 'licence', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/terms/accept', [AuthController::class, 'acceptTerms']);
 
     // ---- student ----
     Route::middleware('role:student')->group(function () {

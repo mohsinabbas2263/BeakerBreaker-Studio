@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import AcceptTerms from "@/components/layout/AcceptTerms";
 
 /** Layout for teacher screens, wf_S10 to wf_S15. */
 const NAV = [
@@ -35,6 +36,8 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
     );
   }
 
+  if (user.terms_accepted === false) return <AcceptTerms name={user.display_name} />;
+
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-[900] bg-white/95 backdrop-blur-xl border-b-2 border-blue/20 shadow-sm">
@@ -63,6 +66,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
         </div>
       </header>
       <main className="max-w-5xl mx-auto page-in">{children}</main>
+      <footer className="max-w-5xl mx-auto px-4 py-6 text-center"><Link href="/terms" className="text-[#4A5568] text-xs font-700 hover:underline">Terms and Privacy</Link></footer>
     </div>
   );
 }
