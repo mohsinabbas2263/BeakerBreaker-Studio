@@ -447,6 +447,13 @@ function fallbackScript(step: Step): StepScript {
   };
 }
 
+/** The bench an experiment spends most of its steps at. */
+export function mainSet(slug: string): SetName | null {
+  const count = new Map<SetName, number>();
+  for (const s of S[slug] ?? []) if (s.set !== "gear") count.set(s.set, (count.get(s.set) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 export interface Stage { set: SetName; start: Look; end: Look; script: StepScript }
 
 /** The bench at the start and end of step `index`, carrying on from earlier steps. */

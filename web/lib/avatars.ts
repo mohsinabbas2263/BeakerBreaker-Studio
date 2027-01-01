@@ -8,7 +8,7 @@ export const AVATARS: { key: string; label: string; src: string }[] = [
   { key: "avatar-boy2",  label: "Boy 2",  src: "/avatars/avatar-boy2.png" },
 ];
 
-/** Image for an avatar key; an unset or unknown key falls back to the first avatar. */
+/** Image for an avatar key. Someone who has not chosen yet gets a plain figure, not a girl or a boy. */
 export function avatarSrc(key?: string | null): string {
-  return AVATARS.find(a => a.key === key)?.src ?? AVATARS[0].src;
+  return AVATARS.find(a => a.key === key)?.src ?? "/avatars/avatar-none.svg";
 }

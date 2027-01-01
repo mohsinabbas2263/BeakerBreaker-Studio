@@ -83,7 +83,8 @@ class StudentImportService
                     'email' => $row['email'],
                     'password' => $unknown,
                     'status' => 'active',
-                    'avatar_key' => 'avatar-girl1',
+                    // No avatar: the student chooses one at the first sign-in.
+                    'avatar_key' => null,
                 ]);
 
                 StudentProfile::create([

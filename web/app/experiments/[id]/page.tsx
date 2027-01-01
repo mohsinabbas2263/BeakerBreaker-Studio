@@ -8,6 +8,7 @@ import Shell from "@/components/layout/Shell";
 import { type ExperimentDetailResponse } from "@/lib/api";
 import { fetcher } from "@/lib/fetcher";
 import { useExperimentId } from "@/lib/useExperimentId";
+import { keepPages } from "@/lib/offline";
 
 const LOCK_MSGS: Record<string, string> = {
   safety_tier_1_required:  "Complete Safety Tier 1 (Basic Lab Rules) before you can open this experiment.",
@@ -25,6 +26,10 @@ export default function ExperimentDetailPage() {
 
   // While the student reads this page the 3D lab loads behind it, so Start opens at once.
   useEffect(() => { const t = setTimeout(() => void import("@/components/lab3d/LabView").catch(() => {}), 600); return () => clearTimeout(t); }, []);
+
+  // And this experiment is kept on the device, so it still opens if the internet goes.
+  const open = data?.access.allowed;
+  useEffect(() => { if (!open) return; const t = setTimeout(() => keepPages([`/experiments/${id}`, `/experiments/${id}/run`]), 4000); return () => clearTimeout(t); }, [open, id]);
 
   if (!id || isLoading) {
     return (

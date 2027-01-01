@@ -24,8 +24,6 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import type { LiveBench } from "@/components/ar/labRig";
@@ -33,19 +31,17 @@ import type { LabWorld } from "@/components/lab3d/world";
 import Shell from "@/components/layout/Shell";
 import GameStep from "@/components/game/GameStep";
 import Console, { ItemList } from "@/components/lab3d/Console";
+import { DOCK, ICON, Icon, RoundButton, StepPanel, ToolsMenu, useLayout, type ToolItem } from "@/components/lab3d/Hud";
 import { sound } from "@/components/lab3d/sound";
 import { useBench } from "@/components/lab3d/useBench";
-import GuidanceAnswer from "@/components/game/GuidanceAnswer";
-import VoiceButton from "@/components/game/VoiceButton";
 import Confetti from "@/components/ui/Confetti";
 import { Bone, LabSkeleton, Loading } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import type { ExperimentDetailResponse, ExperimentsListResponse } from "@/lib/api";
 import { arCaption } from "@/lib/arScenes";
 import { useAuth } from "@/lib/auth";
-import { avatarSrc } from "@/lib/avatars";
 import { fetcher } from "@/lib/fetcher";
-import { KEEP_GOING_LINE, useGameRunner } from "@/lib/useGameRunner";
+import { useGameRunner } from "@/lib/useGameRunner";
 
 type Phase = "selector" | "starting" | "scanning" | "live" | "simulation";
 type FallbackReason = "unsupported" | "permission_denied" | "no_surface";
@@ -89,12 +85,12 @@ function ArPageInner() {
   const [recentre, setRecentre] = useState(0);
   const [names, setNames] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
-  const [askOpen, setAskOpen] = useState(false);
   const [no3d, setNo3d] = useState(false);
   const [ready, setReady] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(true);
   const [picture, setPicture] = useState<Picture | null>(null);
   const [cover, setCover] = useState({ right: 0, bottom: 0, top: 60 });
+  const layout = useLayout();
   const [live, setLive] = useState<LiveBench | null>(null);
   const [plain, setPlain] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
@@ -104,6 +100,7 @@ function ArPageInner() {
   const stageRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const showRef = useRef<LabWorld | null>(null);
   const liveRef = useRef<LiveBench | null>(null);
@@ -116,6 +113,13 @@ function ArPageInner() {
   const pickRef = useRef(bench.pick);
   pickRef.current = bench.pick;
   const index = Math.min(done, Math.max(total - 1, 0));
+
+  // Opened for one experiment (?exp=): show it in the list, which scrolls by itself on a laptop.
+  const listed = !!list?.length;
+  useEffect(() => {
+    const box = listRef.current, on = box?.querySelector<HTMLElement>("[aria-checked=true]");
+    if (box && on) box.scrollTop += on.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
+  }, [listed]);
 
   // ── What this device can do, so the menu promises only that ─────────────────
   useEffect(() => {
@@ -237,7 +241,7 @@ function ArPageInner() {
     const els = [panelRef.current, toolsRef.current].filter((x): x is HTMLDivElement => !!x);
     els.forEach(el => el.addEventListener("beforexrselect", stop));
     return () => els.forEach(el => el.removeEventListener("beforexrselect", stop));
-  }, [phase, current]);
+  }, [phase, current, layout, panelOpen]);
 
   // The reason goes after a while; the "Simulation" label stays (FR-05.4).
   useEffect(() => {
@@ -250,12 +254,24 @@ function ArPageInner() {
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
-    const measure = () => { const wide = window.innerWidth >= 900; setCover({ right: wide ? panel.offsetWidth + 24 : 0, bottom: wide ? 0 : panel.offsetHeight, top: wide ? 60 : 118 }); };
+    // Sideways (`dock`) the view itself ends where the controls begin, so nothing covers it.
+    const measure = () => setCover({ right: layout === "float" ? panel.offsetWidth + 24 : 0, bottom: layout === "sheet" ? panel.offsetHeight : 0, top: layout === "dock" ? 0 : 60 });
+    measure();
     const ro = new ResizeObserver(measure);
     ro.observe(panel);
     window.addEventListener("resize", measure);
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
-  }, [phase, current, finished]);
+  }, [phase, current, finished, layout, panelOpen]);
+
+  // Turning the phone, or hiding the side controls, changes the shape of the view: stand the
+  // bench in the middle of the new one, once it has its new size.
+  const shape = layout === "dock" ? `dock ${panelOpen}` : layout, shapeRef = useRef(shape);
+  useEffect(() => {
+    if (shapeRef.current === shape) return;
+    shapeRef.current = shape;
+    const t = setTimeout(() => setRecentre(r => r + 1), 250);
+    return () => clearTimeout(t);
+  }, [shape]);
 
   // The quiz opens: the camera is not needed any more (FR-05.6).
   useEffect(() => { if (finished) { void liveRef.current?.end("exit"); stopPicture(); } }, [finished, stopPicture]);
@@ -295,17 +311,19 @@ function ArPageInner() {
   const main = "w-full py-3.5 rounded-2xl font-fredoka font-600 text-white text-lg bg-[#0277bd] hover:bg-[#01669f] shadow-md disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50";
   const selector = (
     <Shell>
-      <div className="p-4 md:p-6 max-w-5xl mx-auto">
+      {/* On a laptop the page is as tall as the window (less the 1.5rem Shell leaves below it): the
+          list scrolls by itself and the bench stays in sight while the student tries others. */}
+      <div className="p-4 md:p-6 lg:py-4 max-w-5xl mx-auto lg:flex lg:flex-col lg:h-[calc(100dvh-1.5rem)] lg:min-h-[500px] lg:max-h-[860px]">
         <h1 className="font-fredoka font-600 text-2xl text-ink">AR Lab</h1>
-        <p className="text-sub font-700 text-sm mt-1 max-w-[60ch]">
+        <p className="text-sub font-700 text-sm mt-1 max-w-[60ch] lg:max-w-none">
           {canLive === null ? "Put a full-size laboratory bench on your own table."
             : canLive ? "This device can stand a full-size laboratory bench on your own table."
               : "This device has no live AR, so the bench stands in your camera picture instead. Same experiment, same controls."}
         </p>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1.45fr_1fr] items-start">
-          <section className="bg-white rounded-card shadow-card overflow-hidden" aria-label="Your bench">
-            <div className="relative h-[300px] sm:h-[400px] bg-[#c4e7f5]">
+        <div className="mt-5 lg:mt-3 grid gap-5 lg:grid-cols-[1.45fr_1fr] items-start lg:flex-1 lg:min-h-0 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
+          <section className="bg-white rounded-card shadow-card overflow-hidden lg:flex lg:flex-col" aria-label="Your bench">
+            <div className="relative h-[300px] sm:h-[400px] lg:h-auto lg:flex-1 lg:min-h-0 bg-[#c4e7f5]">
               {selected && preview && !no3d
                 ? <LabView key={selected.id} slug={selected.slug} steps={preview.steps} index={0} progress={{}} reveal={null} busy worldRef={showRef} onPick={() => {}}
                            inset={{ right: 0, bottom: 0, top: 0 }} showcase guide={{ avatar: user?.avatar_key, mood: "point", line: "", key: 0 }} onFail={() => setNo3d(true)} onReady={() => setReady(true)} />
@@ -313,7 +331,7 @@ function ArPageInner() {
               {!no3d && (list === null || (selected && !selected.locked && (!ready || !preview))) && <LabSkeleton panel={false} />}
               {(no3d || selected?.locked) && <div className="absolute inset-0 flex items-center justify-center text-7xl" aria-hidden>{selected?.emoji ?? "⚗️"}</div>}
             </div>
-            <div className="p-5 space-y-3">
+            <div className="p-5 lg:py-4 space-y-3">
               {selected ? (
                 <div>
                   <h2 className="font-fredoka font-600 text-lg text-ink">{selected.title}</h2>
@@ -331,8 +349,9 @@ function ArPageInner() {
             </div>
           </section>
 
-          <section aria-label="Choose an experiment">
+          <section aria-label="Choose an experiment" className="lg:flex lg:flex-col lg:min-h-0">
             <h2 className="font-fredoka font-600 text-base text-ink mb-2.5">Choose an experiment</h2>
+            <div ref={listRef} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:-m-1 lg:p-1 lg:pr-3">
             {list === null ? (
               <Loading label="Loading experiments" className="space-y-2.5">{[0, 1, 2, 3].map(i => <Bone key={i} className="h-[72px] !rounded-2xl" />)}</Loading>
             ) : list.length === 0 ? (
@@ -342,7 +361,7 @@ function ArPageInner() {
                 {list.map(e => {
                   const on = e.id === selectedId;
                   return (
-                    <button key={e.id} type="button" role="radio" aria-checked={on} disabled={e.locked} onClick={() => { setReady(false); setChosen(e.id); }}
+                    <button key={e.id} type="button" role="radio" aria-checked={on} disabled={e.locked} onClick={() => { if (on) return; setReady(false); setChosen(e.id); }}
                             className={`w-full flex items-center gap-3 text-left p-3.5 rounded-2xl border-2 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50
                                         ${on ? "border-blue-d bg-sky" : "border-transparent bg-white shadow-sm hover:border-blue/40"}`}>
                       <span className="text-3xl" aria-hidden>{e.emoji}</span>
@@ -361,6 +380,7 @@ function ArPageInner() {
                 ? "Use a well-lit table with some pattern on it, and move the phone slowly from side to side. Then slide the bench with one finger, and turn or resize it with two."
                 : "Stand the bench on an empty part of your table in the picture. Drag to turn it and pinch or scroll to resize it. On a phone it stays on its spot while you move around it. A table with some pattern on it, or an open book beside the bench, holds it best."}</p>
             </div>
+            </div>
           </section>
         </div>
       </div>
@@ -369,7 +389,24 @@ function ArPageInner() {
 
   const stageOn = phase === "live" || phase === "simulation";
   const showPanel = stageOn && !!current && !finished;
-  const tone = runner.mood === "worried" ? "border-orange bg-coral" : runner.mood === "oops" ? "border-yellow bg-lemon" : runner.mood === "happy" || runner.mood === "party" ? "border-green bg-mint" : "border-blue/25 bg-sky";
+  const docked = layout === "dock" && showPanel && panelOpen;
+  // The part of the screen the controls leave free.
+  const free = { right: docked ? DOCK : 0 };
+  const note = layout === "float" ? { left: 12, right: 376 } : { left: 12, right: docked ? `calc(${DOCK} + 12px)` : 12 };
+
+  const again = () => { if (live) live.place(); else { setRecentre(r => r + 1); setTurns(0); setSize(1); } };
+  const tools: ToolItem[] = showPanel && !no3d ? [
+    { label: "Centre", d: ICON.centre, closes: true, onClick: again },
+    { label: "Turn", d: ICON.turn, onClick: () => { if (live) live.turn(); else setTurns(t => t + 1); } },
+    { label: "Names", d: ICON.names, on: names, closes: true, onClick: () => setNames(n => !n) },
+    { label: "Bigger", d: ICON.plus, onClick: () => { if (live) live.resize(1.2); else setSize(v => Math.min(2.5, v * 1.2)); } },
+    { label: "Smaller", d: ICON.minus, onClick: () => { if (live) live.resize(1 / 1.2); else setSize(v => Math.max(0.6, v / 1.2)); } },
+    { label: soundOn ? "Sound on" : "Sound off", d: soundOn ? ICON.soundOn : ICON.soundOff, onClick: () => setSoundOn(sound().toggle()) },
+    ...(phase === "simulation" ? [
+      { label: picture ? "Lab room" : "Camera", d: picture ? ICON.bench : ICON.camera, closes: true, onClick: () => { if (picture) { setReady(false); stopPicture(); } else void startPicture(); } },
+      { label: "Photo", d: ICON.photo, closes: true, onClick: takePhoto },
+    ] : []),
+  ] : [];
 
   return (
     <>
@@ -381,106 +418,60 @@ function ArPageInner() {
            className={`fixed inset-0 z-[1200] text-ink font-nunito overflow-hidden ${phase === "selector" ? "hidden" : ""}`}
            style={{ background: live ? "transparent" : "#c4e7f5" }}>
 
-        {phase === "simulation" && picture && (
-          <video autoPlay playsInline muted aria-hidden
-                 ref={v => { videoRef.current = v; if (v && v.srcObject !== picture.stream) v.srcObject = picture.stream; }}
-                 className="absolute inset-0 w-full h-full object-cover" style={{ transform: picture.mirror ? "scaleX(-1)" : undefined }} />
-        )}
-        {phase === "simulation" && !no3d && selected && current && !finished && (
-          <LabView key={picture ? "camera" : "studio"} slug={selected.slug} steps={runner.steps} index={index} progress={runner.progress} reveal={runner.reveal}
-                   guide={{ avatar: user?.avatar_key, mood: runner.mood, line: runner.line ?? "", key: runner.moodKey }}
-                   busy={bench.busy} worldRef={bench.worldRef} onPick={bench.pick} inset={cover} names={names} recentre={recentre} photoRef={photoRef}
-                   backdrop={picture ? "camera" : "studio"} video={picture && !picture.mirror ? videoRef : undefined} onPlain={setPlain} quarterTurns={turns} size={size} onFail={fail} onReady={() => setReady(true)} />
-        )}
-        {phase === "simulation" && !picture && !no3d && !runner.error && <div className={`transition-all duration-500 pointer-events-none ${ready ? "opacity-0 invisible" : "opacity-100"}`}><LabSkeleton panel={!current} /></div>}
+        {/* The camera picture and the bench share one box, so turning the phone or hiding the controls resizes both. */}
+        <div className="absolute inset-y-0 left-0" style={free}>
+          {phase === "simulation" && picture && (
+            <video autoPlay playsInline muted aria-hidden
+                   ref={v => { videoRef.current = v; if (v && v.srcObject !== picture.stream) v.srcObject = picture.stream; }}
+                   className="absolute inset-0 w-full h-full object-cover" style={{ transform: picture.mirror ? "scaleX(-1)" : undefined }} />
+          )}
+          {phase === "simulation" && !no3d && selected && current && !finished && (
+            <LabView key={picture ? "camera" : "studio"} slug={selected.slug} steps={runner.steps} index={index} progress={runner.progress} reveal={runner.reveal}
+                     guide={{ avatar: user?.avatar_key, mood: runner.mood, line: runner.line ?? "", key: runner.moodKey }}
+                     busy={bench.busy} worldRef={bench.worldRef} onPick={bench.pick} inset={cover} names={names} recentre={recentre} photoRef={photoRef}
+                     backdrop={picture ? "camera" : "studio"} video={picture && !picture.mirror ? videoRef : undefined} onPlain={setPlain} quarterTurns={turns} size={size} onFail={fail} onReady={() => setReady(true)} />
+          )}
+        </div>
+        {phase === "simulation" && !picture && !no3d && !runner.error && <div className={`transition-all duration-500 pointer-events-none ${ready ? "opacity-0 invisible" : "opacity-100"}`}><LabSkeleton panel={!current && layout !== "dock"} /></div>}
         <div ref={stageRef} className={`absolute inset-0 touch-none ${live ? "" : "pointer-events-none"}`} />
 
-        {/* Top bar: exit, title, which presentation this is (FR-05.4: clearly labelled) */}
-        <header className="absolute top-0 inset-x-0 z-20 flex items-center gap-2 px-3 pt-[max(env(safe-area-inset-top),10px)] pointer-events-none [&>*]:pointer-events-auto">
-          <button onClick={exit} className="h-9 px-3.5 rounded-full bg-white/95 shadow-md text-[#17638a] text-[13px] font-800 flex-shrink-0">Exit</button>
-          <p className="min-w-0 truncate rounded-full bg-white/95 shadow-md px-3.5 h-9 leading-9 font-fredoka font-600 text-[14px]">{selected?.title ?? "AR Lab"}</p>
-          <button type="button" onClick={() => setSoundOn(sound().toggle())} aria-pressed={soundOn} aria-label="Sound"
-                  className={`ml-auto w-9 h-9 rounded-full shadow-md flex items-center justify-center flex-shrink-0 ${soundOn ? "bg-[#0277bd] text-white" : "bg-white/95 text-[#17638a]"}`}>
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={soundOn ? "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" : "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"} /></svg>
-          </button>
-          <span className={`flex-shrink-0 text-xs font-800 px-3 py-1.5 rounded-full shadow-md ${phase === "simulation" ? "bg-lemon text-[#7a4a00]" : "bg-mint text-green-d"}`}>
+        {/* Exit, which presentation this is (FR-05.4: clearly labelled), and one button for the tools.
+            Held sideways they stand above the controls, so the left side is only the view. */}
+        <header ref={toolsRef} className={`absolute top-0 right-0 z-20 flex items-center gap-2 pl-3 pr-[max(env(safe-area-inset-right),12px)] pt-[max(env(safe-area-inset-top),8px)] pointer-events-none [&>*]:pointer-events-auto ${layout === "dock" && stageOn ? "" : "left-0"}`}
+                style={docked ? { width: DOCK } : undefined}>
+          <RoundButton label="Exit AR" d={ICON.exit} onClick={() => void exit()} />
+          <h1 className={layout === "dock" && stageOn ? "sr-only" : "min-w-0 truncate font-fredoka font-600 text-[15px] rounded-full bg-white/90 px-3 h-8 leading-8"}>{selected?.title ?? "AR Lab"}</h1>
+          <span className={`ml-auto flex-shrink-0 text-[12px] font-800 px-2.5 py-1 rounded-full ${phase === "simulation" ? "bg-lemon text-[#7a4a00]" : "bg-mint text-green-d"}`}>
             {phase === "simulation" ? "Simulation" : phase === "live" ? "Live AR" : "AR"}
           </span>
+          {tools.length > 0 && <ToolsMenu items={tools} />}
         </header>
 
         {phase === "simulation" && fallback && bannerOpen && (
-          <div className="absolute z-30 top-[118px] min-[900px]:top-14 left-3 right-3 min-[900px]:right-[396px]">
+          <div className="absolute z-10" style={{ ...note, top: layout === "dock" ? 10 : 62 }}>
             <FallbackBanner reason={fallback} picture={!!picture} onClose={() => setBannerOpen(false)} onRetry={fallback === "unsupported" ? undefined : () => void launch()} />
           </div>
         )}
 
         {phase === "simulation" && picture && plain && !bannerOpen && !finished && (
-          <p role="status" className="absolute z-10 top-[118px] min-[900px]:top-14 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 shadow-md px-4 py-2 text-[13px] font-700 text-center pointer-events-none">
+          <p role="status" style={{ ...note, top: layout === "dock" ? 10 : 62 }} className="absolute z-10 mx-auto w-fit rounded-2xl bg-white/90 shadow-md px-4 py-2 text-[13px] font-700 text-center pointer-events-none">
             This table is very plain. Lay an open book or a printed page on it, so the bench can hold its place.
           </p>
         )}
 
         {(phase === "starting" || phase === "scanning") && <FindTable starting={phase === "starting"} />}
-        {phase === "live" && surfaceMs !== null && <LiveTip key={surfaceMs} seconds={surfaceMs / 1000} />}
-
-        {/* The bench's own controls */}
-        {showPanel && !no3d && (
-          <div ref={toolsRef} className="absolute z-20 left-1/2 -translate-x-1/2 top-[max(calc(env(safe-area-inset-top)+44px),54px)] flex gap-0.5 rounded-[20px] bg-white/95 shadow-card p-1 min-[900px]:left-3 min-[900px]:translate-x-0 min-[900px]:top-1/2 min-[900px]:-translate-y-1/2 min-[900px]:flex-col min-[900px]:gap-1 min-[900px]:p-1.5">
-            <Tool label="Names" on={names} onClick={() => setNames(n => !n)} d="M4 5h9l7 7-7 7H4zM8 12h.01" />
-            <Tool label="Turn" onClick={() => { if (live) live.turn(); else setTurns(t => t + 1); }} d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5" />
-            <Tool label="Bigger" onClick={() => { if (live) live.resize(1.2); else setSize(v => Math.min(2.5, v * 1.2)); }} d="M12 5v14M5 12h14" />
-            <Tool label="Smaller" onClick={() => { if (live) live.resize(1 / 1.2); else setSize(v => Math.max(0.6, v / 1.2)); }} d="M5 12h14" />
-            {(live || picture) && <Tool label="Centre" onClick={() => { if (live) live.place(); else { setRecentre(r => r + 1); setTurns(0); setSize(1); } }} d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6" />}
-            {phase === "simulation" && <Tool label={picture ? "Lab" : "Camera"} on={!!picture} onClick={() => { if (picture) { setReady(false); stopPicture(); } else void startPicture(); }} d="M3 7h11v10H3zM14 10.5 21 7v10l-7-3.5" />}
-            {phase === "simulation" && <Tool label="Picture" onClick={takePhoto} d="M4 8h3l2-2.5h6L17 8h3v11H4zM12 10.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6" />}
-          </div>
-        )}
+        {phase === "live" && surfaceMs !== null && <LiveTip key={surfaceMs} seconds={surfaceMs / 1000} at={{ ...note, top: layout === "dock" ? 10 : 62 }} />}
 
         {/* The controls: the same in live and simulation (FR-05.5) */}
         {showPanel && current && (
-          <div ref={panelRef} className="absolute z-10 inset-x-0 bottom-0 max-h-[50vh] flex flex-col bg-white shadow-card rounded-t-[22px] min-[900px]:inset-x-auto min-[900px]:right-3 min-[900px]:bottom-3 min-[900px]:w-[360px] min-[900px]:rounded-card min-[900px]:max-h-[calc(100vh-76px)]">
-            <div className="flex items-center gap-3 px-4 pt-3">
-              <div className="flex-1 flex gap-1" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Step ${Math.min(done + 1, total)} of ${total}`}>
-                {runner.steps.map((x, i) => <span key={x.id} className={`h-1.5 flex-1 rounded-full ${i < done ? "bg-green" : i === done ? "bg-blue-d" : "bg-[#dbe8f0]"}`} />)}
-              </div>
-              <button onClick={() => setPanelOpen(o => !o)} aria-expanded={panelOpen} className="text-[13px] font-800 text-[#0277bd] py-1">{panelOpen ? "Hide" : "Show"}</button>
-            </div>
-            {!panelOpen && <p className="px-4 pb-4 pt-1 font-fredoka font-600 truncate">{current.title}</p>}
-
-            {panelOpen && (
-              <div className="min-h-0 overflow-y-auto px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] space-y-3">
-                <div>
-                  <p className="font-fredoka font-600 text-[19px] leading-tight">{current.title}</p>
-                  <p className="text-[14px] text-[#56657a] font-700 leading-relaxed mt-0.5">{current.instruction_text}</p>
-                </div>
-                <div className={`flex items-start gap-2.5 rounded-2xl border-2 p-2.5 transition-colors ${tone}`} aria-live="polite">
-                  <Image key={runner.moodKey} src={avatarSrc(user?.avatar_key)} alt="Your guide" width={34} height={34} className="rounded-full object-cover w-[34px] h-[34px] flex-shrink-0" />
-                  <p className="flex-1 font-700 text-[14px] leading-snug pt-1">{runner.line}</p>
-                  {runner.detail?.features?.voice && runner.line && runner.line !== KEEP_GOING_LINE && <VoiceButton stepId={current.id} text={runner.line} />}
-                </div>
-
-                {no3d
-                  ? <GameStep key={current.id} step={current} progress={runner.progress} reveal={runner.reveal} lastMistake={runner.lastMistake} busy={runner.busy} onAct={a => void runner.act(a)} />
-                  : <>
-                      {live && <ItemList key={`items-${current.id}`} step={current} progress={runner.progress} reveal={runner.reveal} busy={bench.busy} onPick={bench.pick} />}
-                      <Console key={current.id} step={current} reveal={runner.reveal} busy={bench.busy} worldRef={bench.worldRef} play={bench.play} listed={!!live} />
-                    </>}
-
-                <button type="button" onClick={() => setAskOpen(o => !o)} aria-expanded={askOpen} className="text-[13px] font-800 text-[#0277bd] hover:underline">{askOpen ? "Close" : "Ask about this step"}</button>
-                {askOpen && (
-                  <div>
-                    <form onSubmit={runner.ask} className="flex gap-2">
-                      <label htmlFor="ar-ask" className="sr-only">Your question</label>
-                      <input id="ar-ask" value={runner.question} onChange={e => runner.setQuestion(e.target.value)} maxLength={300} placeholder="Why do we heat it slowly?"
-                             className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-blue/25 bg-sky text-sm font-700 text-ink placeholder:text-sub focus:outline-none focus:border-blue-d" />
-                      <button type="submit" disabled={runner.asking || !runner.question.trim()} className="px-4 rounded-xl bg-[#0277bd] text-white text-sm font-800 disabled:opacity-40">{runner.asking ? "…" : "Ask"}</button>
-                    </form>
-                    {runner.answer && <GuidanceAnswer answer={runner.answer} className="mt-2" />}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <StepPanel runner={runner} layout={layout} avatar={user?.avatar_key} open={panelOpen} onOpen={setPanelOpen} example="Why do we heat it slowly?" panelRef={panelRef}>
+            {runner.awaiting ? null : no3d
+              ? <GameStep key={current.id} step={current} progress={runner.progress} reveal={runner.reveal} lastMistake={runner.lastMistake} busy={runner.busy} onAct={a => void runner.act(a)} />
+              : <>
+                  {live && <ItemList key={`items-${current.id}`} step={current} progress={runner.progress} reveal={runner.reveal} busy={bench.busy} onPick={bench.pick} />}
+                  <Console key={current.id} step={current} reveal={runner.reveal} busy={bench.busy} worldRef={bench.worldRef} play={bench.play} listed={!!live} />
+                </>}
+          </StepPanel>
         )}
 
         {runner.error && (
@@ -502,17 +493,6 @@ function ArPageInner() {
   );
 }
 
-function Tool({ label, d, on, onClick }: { label: string; d: string; on?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={on}
-            className={`w-[50px] min-[900px]:w-[60px] py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-[10.5px] min-[900px]:text-[11px] font-800 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue/50
-                        ${on ? "bg-[#0277bd] text-white" : "text-[#17638a] hover:bg-sky"}`}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
-      {label}
-    </button>
-  );
-}
-
 /** Shows the movement that lets the phone find the table. */
 function FindTable({ starting }: { starting: boolean }) {
   return (
@@ -530,11 +510,11 @@ function FindTable({ starting }: { starting: boolean }) {
   );
 }
 
-function LiveTip({ seconds }: { seconds: number }) {
+function LiveTip({ seconds, at }: { seconds: number; at: React.CSSProperties }) {
   const [on, setOn] = useState(true);
   useEffect(() => { const t = setTimeout(() => setOn(false), 7000); return () => clearTimeout(t); }, []);
   return on ? (
-    <p role="status" className="absolute z-10 top-[118px] min-[900px]:top-14 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 shadow-md px-4 py-2 text-[13px] font-700 text-center pointer-events-none">
+    <p role="status" style={at} className="absolute z-10 mx-auto w-fit rounded-2xl bg-white/90 shadow-md px-4 py-2 text-[13px] font-700 text-center pointer-events-none">
       Table found in {seconds.toFixed(1)} s. Slide the bench with one finger; turn or resize it with two.
     </p>
   ) : null;
@@ -543,7 +523,7 @@ function LiveTip({ seconds }: { seconds: number }) {
 /** FR-05.4: say plainly why this is a simulation. */
 function FallbackBanner({ reason, picture, onRetry, onClose }: { reason: FallbackReason; picture: boolean; onRetry?: () => void; onClose: () => void }) {
   const messages: Record<FallbackReason, string> = {
-    unsupported: `This device or browser cannot run live AR, so this is a simulation${picture ? " in your camera picture" : ""}. Same experiment, same controls.`,
+    unsupported: `This device has no live AR, so this is a simulation${picture ? " in your camera picture" : ""}.`,
     permission_denied: "The camera was not allowed, so this is the simulation. You can allow it in your browser settings and try again.",
     no_surface: "No flat table was found in 3 seconds, so this is the simulation. Try again in better light.",
   };
@@ -551,7 +531,7 @@ function FallbackBanner({ reason, picture, onRetry, onClose }: { reason: Fallbac
     <div role="status" data-testid="fallback-banner" className="bg-lemon rounded-2xl shadow-md px-4 py-2.5 flex items-center gap-3 max-w-2xl mx-auto">
       <p className="flex-1 text-[13px] font-700 text-ink leading-snug">{messages[reason]}</p>
       {onRetry && <button onClick={onRetry} className="text-[13px] font-800 text-[#0277bd] bg-white rounded-full px-3 py-1.5 flex-shrink-0">Try AR again</button>}
-      <button onClick={onClose} className="text-[13px] font-800 text-[#7a4a00] flex-shrink-0">Close</button>
+      <button onClick={onClose} aria-label="Close this message" className="-my-2 -mr-3 w-11 h-11 flex items-center justify-center text-[#7a4a00] flex-shrink-0"><Icon d={ICON.exit} size={16} /></button>
     </div>
   );
 }

@@ -1,1 +1,114 @@
-if(!self.define){let e,a={};const s=(s,n)=>(s=new URL(s+".js",n).href,a[s]||new Promise(a=>{if("document"in self){const e=document.createElement("script");e.src=s,e.onload=a,document.head.appendChild(e)}else e=s,importScripts(s),a()}).then(()=>{let e=a[s];if(!e)throw new Error(`Module ${s} didn’t register its module`);return e}));self.define=(n,i)=>{const t=e||("document"in self?document.currentScript.src:"")||location.href;if(a[t])return;let c={};const r=e=>s(e,t),o={module:{uri:t},exports:c,require:r};a[t]=Promise.all(n.map(e=>o[e]||r(e))).then(e=>(i(...e),c))}}define(["./workbox-f1770938"],function(e){"use strict";importScripts(),self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"/_next/static/chunks/602-ccc401132b9dbab3.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/718-734e86f8fca97568.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/877-29b6d6325661d627.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/997-ffd2d1161f8cc305.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/_not-found/page-d4a6f103452b76c0.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/ar/page-fed8f04d3d3d3981.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/experiments/%5Bid%5D/page-e9c72d15a55f583d.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/experiments/%5Bid%5D/quiz/page-37240cd3bf7e1c2c.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/experiments/%5Bid%5D/run/page-ae9dce83829b766a.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/experiments/page-23cd22260d64bd15.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/home/page-800c3be809abb838.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/layout-6bfc80c7e34e72ad.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/leaderboard/page-66669d0bb9cd8ffe.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/login/page-f2ed86f7b2881b57.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/page-a7d380c69ad959b1.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/profile/page-51ed72f14b718668.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/readiness/page-20930e00335befab.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/safety/page-d0ccfa48f0234e1d.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/home/page-7b57cc9920220c13.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/monitor/page-f966e3947b048657.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/notifications/page-d311b1d90f0755a9.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/page-4307186f0e1094c7.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/readiness/page-08bfc53b955a56ed.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/safety/page-8e1cd6dbdaf76a4c.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/app/teacher/tasks/page-760d50f1a277b94f.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/fd9d1056-211d7ab3f626e7f6.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/framework-f66176bb897dc684.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/main-aab5cec429301f3c.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/main-app-ddb125cb5c737658.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/pages/_app-72b849fbd24ac258.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/pages/_error-7ba65e1336b92748.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/chunks/polyfills-42372ed130431b0a.js",revision:"846118c33b2c0e922d7b3a7676f81f6f"},{url:"/_next/static/chunks/webpack-87883944cea66687.js",revision:"gpkRlBWYUGne4aNPbgKFO"},{url:"/_next/static/css/856b390ddbaf0a3f.css",revision:"856b390ddbaf0a3f"},{url:"/_next/static/gpkRlBWYUGne4aNPbgKFO/_buildManifest.js",revision:"c155cce658e53418dec34664328b51ac"},{url:"/_next/static/gpkRlBWYUGne4aNPbgKFO/_ssgManifest.js",revision:"b6652df95db52feb4daf4eca35380933"},{url:"/_next/static/media/3131c862d4942660-s.woff2",revision:"f228e29cc52b9499570eda6fe998bbbb"},{url:"/_next/static/media/3e5302f118d6bde7-s.woff2",revision:"85ff1cbbd3bcc443ba7379efb63c00a3"},{url:"/_next/static/media/6a9c36ea9dc9b36b-s.woff2",revision:"2ff2e1d51f89a9391b6ee71296a62a79"},{url:"/_next/static/media/abfec168c8990f67-s.woff2",revision:"f83a932e4390acc2339567f36b215614"},{url:"/_next/static/media/bb36247b0b027bd1-s.woff2",revision:"504fb315d22cdccdac7f3dfd4c65eec2"},{url:"/_next/static/media/bca7023bf625e650-s.p.woff2",revision:"a78a2136bd2c6a9ffa58e5f067476ebd"},{url:"/_next/static/media/e1694c6cb47c173f-s.woff2",revision:"cd5cabf5b80f62cb7b59dd200d84a9d7"},{url:"/_next/static/media/ee40bb094c99a29a-s.p.woff2",revision:"acfce21e9f6eaf62a1058b502b920e06"},{url:"/avatars/avatar-boy1.png",revision:"ee403a62a52440b3399e54bb143e1f4e"},{url:"/avatars/avatar-boy2.png",revision:"0b59eb514d06ca6edcb2049961ec05f1"},{url:"/avatars/avatar-girl1.png",revision:"221c141fb970001a2eaacc1ffe44ffbb"},{url:"/avatars/avatar-girl2.png",revision:"8f83206222492d12cf40fb93a9278efa"},{url:"/icons/icon-192.png",revision:"c9669af53cbe7f56be72c06930e324e1"},{url:"/icons/icon-192.svg",revision:"c9669af53cbe7f56be72c06930e324e1"},{url:"/icons/icon-512.png",revision:"7906259b75b688b63c0dd67043e595f9"},{url:"/icons/icon-512.svg",revision:"7906259b75b688b63c0dd67043e595f9"},{url:"/logo.png",revision:"0dd711164a2475ff40dad3255dc8c0d7"},{url:"/manifest.json",revision:"1396a82eaa1610430f9d27e5693cecc3"},{url:"/swe-worker-5c72df51bb1f6ee0.js",revision:"5a47d90db13bb1309b25bdf7b363570e"}],{ignoreURLParametersMatching:[/^utm_/,/^fbclid$/]}),e.cleanupOutdatedCaches(),e.registerRoute("/",new e.NetworkFirst({cacheName:"start-url",plugins:[{cacheWillUpdate:async({response:e})=>e&&"opaqueredirect"===e.type?new Response(e.body,{status:200,statusText:"OK",headers:e.headers}):e}]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,new e.CacheFirst({cacheName:"google-fonts-webfonts",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:31536e3})]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:googleapis)\.com\/.*/i,new e.StaleWhileRevalidate({cacheName:"google-fonts-stylesheets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,new e.StaleWhileRevalidate({cacheName:"static-font-assets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,new e.StaleWhileRevalidate({cacheName:"static-image-assets",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:2592e3})]}),"GET"),e.registerRoute(/\/_next\/static.+\.js$/i,new e.CacheFirst({cacheName:"next-static-js-assets",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/image\?url=.+$/i,new e.StaleWhileRevalidate({cacheName:"next-image",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp3|wav|ogg)$/i,new e.CacheFirst({cacheName:"static-audio-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp4|webm)$/i,new e.CacheFirst({cacheName:"static-video-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:js)$/i,new e.StaleWhileRevalidate({cacheName:"static-js-assets",plugins:[new e.ExpirationPlugin({maxEntries:48,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:css|less)$/i,new e.StaleWhileRevalidate({cacheName:"static-style-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/data\/.+\/.+\.json$/i,new e.StaleWhileRevalidate({cacheName:"next-data",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:json|xml|csv)$/i,new e.NetworkFirst({cacheName:"static-data-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({sameOrigin:e,url:{pathname:a}})=>!(!e||a.startsWith("/api/auth/callback")||!a.startsWith("/api/")),new e.NetworkFirst({cacheName:"apis",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:16,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({request:e,url:{pathname:a},sameOrigin:s})=>"1"===e.headers.get("RSC")&&"1"===e.headers.get("Next-Router-Prefetch")&&s&&!a.startsWith("/api/"),new e.NetworkFirst({cacheName:"pages-rsc-prefetch",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({request:e,url:{pathname:a},sameOrigin:s})=>"1"===e.headers.get("RSC")&&s&&!a.startsWith("/api/"),new e.NetworkFirst({cacheName:"pages-rsc",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({url:{pathname:e},sameOrigin:a})=>a&&!e.startsWith("/api/"),new e.NetworkFirst({cacheName:"pages",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({sameOrigin:e})=>!e,new e.NetworkFirst({cacheName:"cross-origin",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:3600})]}),"GET"),self.__WB_DISABLE_DEV_LOGS=!0});
+/*
+ * Keeps the web app itself on the device, so a page the student has opened still opens when
+ * the connection drops (report Section 2.1.6, NFR-05). Written by hand; nothing generates it.
+ *
+ * - Pages: the network first, the kept copy when it does not answer.
+ * - Built files (/_next/static): their names change with their content, so the kept copy is used.
+ * - Pictures and icons: the kept copy at once, refreshed behind it.
+ * - Only the student's own pages are kept. On a one-address server (docs/aws.md) the admin
+ *   panel is on this address too, and its pages hold people's data: they are never touched.
+ * - The API is never touched here. Experiments and moves are kept by lib/offline.ts, under
+ *   the student's own id, so this cache holds nothing personal.
+ */
+const PAGES = "bb-pages-v1", FILES = "bb-files-v1", WAIT = 6000, MOST = 400;
+const MATCH = { ignoreVary: true };
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== PAGES && k !== FILES) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+const good = r => r && r.ok && r.type === "basic" && !r.redirected;
+const pageKey = url => { const u = new URL(url); return u.origin + u.pathname; };
+const isPage = u => /^\/($|(home|experiments|ar|safety|leaderboard|profile|notifications|login)(\/|$))/.test(u.pathname);
+const isFile = u => u.pathname.startsWith("/_next/static/");
+const isPicture = u => /^\/(avatars|brand|icons|assets)\//.test(u.pathname) || u.pathname === "/manifest.json";
+
+async function keepFile(url) {
+  const c = await caches.open(FILES);
+  if (await c.match(url, MATCH)) return;
+  const r = await fetch(url);
+  if (good(r)) await c.put(url, r);
+}
+async function keepPage(url) {
+  const r = await fetch(url, { headers: { Accept: "text/html" } });
+  if (!good(r) || !(r.headers.get("content-type") || "").includes("text/html")) return;
+  const html = await r.clone().text();
+  await (await caches.open(PAGES)).put(pageKey(url), r);
+  const files = new Set((html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || []).map(f => new URL(f, self.location.origin).href));
+  await Promise.allSettled([...files].map(keepFile));
+}
+/** Old builds leave files behind; the oldest go first. */
+async function trim() {
+  const c = await caches.open(FILES), keys = await c.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MOST)).map(k => c.delete(k)));
+}
+
+self.addEventListener("message", e => {
+  if (e.data?.type !== "keep") return;
+  const mine = x => { try { return new URL(x, self.location.origin).origin === self.location.origin; } catch { return false; } };
+  const files = (e.data.files || []).filter(mine).filter(f => { const u = new URL(f); return isFile(u) || isPicture(u); });
+  e.waitUntil(Promise.allSettled([...(e.data.pages || []).filter(mine).map(p => new URL(p, self.location.origin)).filter(isPage).map(u => keepPage(u.href)), ...files.map(keepFile)]).then(trim));
+});
+
+self.addEventListener("fetch", e => {
+  const { request } = e, u = new URL(request.url);
+  if (request.method !== "GET" || u.origin !== self.location.origin || u.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    if (!isPage(u)) return;
+    e.respondWith((async () => {
+      const c = await caches.open(PAGES), key = pageKey(request.url), kept = await c.match(key, MATCH);
+      const net = fetch(request).then(r => { if (good(r)) e.waitUntil(c.put(key, r.clone())); return r; });
+      if (!kept) return net.catch(() => away());
+      return Promise.race([net.catch(() => kept), new Promise(done => setTimeout(() => done(kept), WAIT))]);
+    })());
+    return;
+  }
+  if (isFile(u)) {
+    e.respondWith((async () => {
+      const c = await caches.open(FILES), kept = await c.match(request, MATCH);
+      if (kept) return kept;
+      const r = await fetch(request);
+      if (good(r)) e.waitUntil(c.put(request, r.clone()));
+      return r;
+    })());
+    return;
+  }
+  if (isPicture(u)) {
+    e.respondWith((async () => {
+      const c = await caches.open(FILES), kept = await c.match(request, MATCH);
+      const net = fetch(request).then(r => { if (good(r)) e.waitUntil(c.put(request, r.clone())); return r; });
+      if (kept) { e.waitUntil(net.catch(() => {})); return kept; }
+      return net;
+    })());
+  }
+});
+
+function away() {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>You are offline</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#e8f4fd;color:#2d3748;font-family:system-ui,sans-serif;text-align:center">
+<main style="padding:24px;max-width:420px"><h1 style="font-size:24px">You are offline</h1><p>This page has not been opened on this device before, so it needs the internet. Experiments you have already opened still work.</p>
+<p><a href="/experiments" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#0277bd;color:#fff;font-weight:700;text-decoration:none">Go to my experiments</a></p></main>`,
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+// FR-09.6: background notifications, when the server has VAPID keys. Same as worker/index.ts.
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data?.json() ?? {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.subject ?? "Beaker Breakers", {
+    body: d.body ?? "You have a new notification.", icon: "/icons/icon-192.png", badge: "/icons/badge-72.png",
+    tag: "bb-notification", data: { url: "/notifications" },
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async list => {
+    const open = list.find(c => "focus" in c);
+    if (!open) return self.clients.openWindow("/notifications");
+    await open.navigate("/notifications").catch(() => {});
+    return open.focus();
+  }));
+});

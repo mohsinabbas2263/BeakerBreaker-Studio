@@ -119,4 +119,28 @@ class GameContentTest extends TestCase
             }
         }
     }
+
+    /** FR-05.1: every published experiment can be opened in AR. */
+    public function test_every_published_experiment_offers_ar(): void
+    {
+        $this->assertSame([], Experiment::where('is_published', true)->where('ar_available', false)->whereHas('steps', fn ($q) => $q->whereNotNull('kind'))->pluck('slug')->all());
+        $this->assertSame(44, Experiment::where('is_published', true)->where('ar_available', true)->count());
+    }
+
+    /** FR-05.1: a database in use gets AR on its game experiments, and nothing else changes. */
+    public function test_the_ar_migration_opens_ar_on_a_database_in_use(): void
+    {
+        $slugs = array_column((new GameExperimentSeeder)->load(), 'slug');
+        Experiment::whereIn('slug', $slugs)->update(['ar_available' => false]);
+        Experiment::where('slug', 'p9-litmus-household')->update(['is_published' => false]);
+        $others = Experiment::whereNotIn('slug', $slugs)->pluck('ar_available', 'slug')->all();
+
+        $migration = require database_path('migrations/2026_12_31_000100_offer_ar_on_every_experiment.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(0, Experiment::whereIn('slug', $slugs)->where('ar_available', false)->count());
+        $this->assertFalse(Experiment::firstWhere('slug', 'p9-litmus-household')->is_published);
+        $this->assertSame($others, Experiment::whereNotIn('slug', $slugs)->pluck('ar_available', 'slug')->all());
+    }
 }

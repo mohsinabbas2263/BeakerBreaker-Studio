@@ -116,7 +116,7 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, Json p, Future<void> Function() reload) async {
     final name = TextEditingController(text: '${p['display_name']}');
-    String avatar = '${p['avatar_key']}';
+    String avatar = p['avatar_key'] as String? ?? kAvatars.first;
     String? error;
     final auth = context.read<Auth>();
 
