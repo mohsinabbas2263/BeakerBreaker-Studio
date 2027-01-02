@@ -88,6 +88,23 @@ empty. The books use cm³, so new content should too; the appendix's `mL` is equ
 
 ---
 
+### What a wrong move shows
+
+In the web lab and in AR mode a wrong move is played out on the bench before the next try
+(asked for by Rabail, 2 Jan 2027). `web/lib/mishaps.ts` holds one entry per wrong item and per
+"strong flame first": how the glass looks afterwards and one sentence on what can be seen. Then
+the guide says "no, no" and the stored line above explains why. It stays for 3.5 seconds, and the
+same step starts again with a fresh glass. The server's verdict, the score
+and the record in `step_actions` do not change (`FR-02.5`), and nothing here needs the AI
+service (`NFR-06`); "Tell me more" asks it, and falls back to the stored notes.
+
+- Only what the substances really do. Many wrong reagents do nothing visible, and the bench
+  shows that.
+- A move that is dangerous to show as a thing to try, or that makes no sense (sodium in the
+  hand, a stopper as a funnel), has no entry: the hand turns back before it happens.
+- New content: add the entry with the step. Without one, the hand turns back, as before.
+- The Flutter app has its own bench and does not do this yet.
+
 ## Schema changes
 
 ### `experiment_steps`, three new columns

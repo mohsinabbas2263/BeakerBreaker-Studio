@@ -1,5 +1,6 @@
 "use client";
 
+import { mishapFor } from "@/lib/mishaps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { beakySay } from "@/components/ui/Beaky";
@@ -80,6 +81,8 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
   const [progress, setProgress] = useState<Progress>({});
   const [reveal, setReveal] = useState<Record<string, unknown> | null>(null);
   const [lastMistake, setLastMistake] = useState<string | null>(null);
+  /** After a wrong move: what it did on the bench, in one sentence (lib/mishaps.ts). */
+  const [seen, setSeen] = useState<string | null>(null);
   const [hinted, setHinted] = useState(false);
 
   // Ask AI (FR-03.7)
@@ -162,6 +165,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
     if (n) setMoodKey(k => k + 1);
     setReveal(n?.reveal ?? null);
     setLastMistake(n?.code ?? null);
+    setSeen(null);
     setHinted(false);
     setAnswer(null);
   }, [current]);
@@ -255,6 +259,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
     setMoodKey(k => k + 1);
     setReveal(null);
     setLastMistake(null);
+    setSeen(null);
     if (over) {
       setProgress({});
       waiting.current = { done: done + 1, finished: false };
@@ -293,6 +298,8 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
       setMoodKey(k => k + 1);
       setReveal(res.reveal);
       setLastMistake(res.mistake_code);
+      setSeen(res.outcome === "mistake" && detail ? mishapFor(detail.experiment.slug, current, action, res.mistake_code)?.seen ?? null : null);
+      setAnswer(null);
       announceBadges(res.badges_awarded, toast);
 
       if (res.step_complete) {
@@ -319,13 +326,14 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
     }
   }
 
-  async function ask(e?: React.FormEvent) {
+  /** Asks the AI guide. `words` is for the "Tell me more" button after a mistake. */
+  async function ask(e?: React.FormEvent, words = question) {
     e?.preventDefault();
-    if (!current || !question.trim()) return;
+    if (!current || !words.trim() || asking) return;
     setAsking(true);
     setHinted(true);   // recorded with the next move, for the readiness report
     try {
-      setAnswer(await api.post<GuidanceResponse>(`/steps/${current.id}/guidance`, { question: question.trim() }));
+      setAnswer(await api.post<GuidanceResponse>(`/steps/${current.id}/guidance`, { question: words.trim().slice(0, 300) }));
       setQuestion("");
       setMood("think");
     } catch {
@@ -337,7 +345,7 @@ export function useGameRunner(id: string | null, mode: PresentationMode, enabled
 
   return {
     detail, sessionId, steps, total, current, done, pct, error, busy, finished,
-    line, mood, moodKey, progress, reveal, lastMistake,
+    line, mood, moodKey, progress, reveal, lastMistake, seen,
     answer, question, setQuestion, asking, act, advance, ask,
     offline, kept, awaiting, canSayDone, sayDone,
   };
