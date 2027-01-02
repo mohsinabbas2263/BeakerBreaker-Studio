@@ -545,6 +545,8 @@ class _Observe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final options = Map<String, dynamic>.from((p.config['options'] as Map?) ?? {});
+    // The server sends the answers in a new order each time; the letter goes by the place.
+    final keys = options.keys.toList();
     return Column(children: [
       for (final e in options.entries)
         Padding(
@@ -561,7 +563,7 @@ class _Observe extends StatelessWidget {
                 border: Border.all(color: p.reveal?['correct'] == e.key ? C.green : C.blue.withValues(alpha: .25), width: 2),
               ),
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: '${e.key.toUpperCase()}. ', style: nunito(14, color: C.blueD, weight: FontWeight.w900)),
+                TextSpan(text: '${String.fromCharCode(65 + keys.indexOf(e.key))}. ', style: nunito(14, color: C.blueD, weight: FontWeight.w900)),
                 TextSpan(text: '${e.value}', style: nunito(14, weight: FontWeight.w800)),
               ])),
             ),

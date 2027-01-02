@@ -114,6 +114,32 @@ class GameEngineTest extends TestCase
         $this->assertSame(1, StepAction::where('category', 'reagent')->where('mistake_code', 'too_low')->count());
     }
 
+    public function test_the_answers_to_a_question_come_in_a_new_order_and_are_judged_all_the_same(): void
+    {
+        $options = ['a' => 'A squeaky pop', 'b' => 'It relit', 'c' => 'It went milky', 'd' => 'Nothing'];
+        $experiment = Experiment::factory()->create(['grade_level' => 9, 'board' => 'both']);
+        $step = ExperimentStep::create([
+            'experiment_id' => $experiment->id, 'step_order' => 1, 'kind' => 'observe', 'title' => 'What did you hear?',
+            'instruction_text' => 'Choose.', 'preauthored_guidance' => 'Hint.', 'messages' => [],
+            'config' => ['options' => $options, 'correct' => 'a'],
+        ]);
+
+        $places = [];
+        for ($i = 0; $i < 40; $i++) {
+            $sent = $this->getJson("/api/experiments/{$experiment->id}")->assertOk()->json('steps.0.config');
+            $this->assertArrayNotHasKey('correct', $sent);
+            $places[] = array_search('a', array_keys($sent['options']), true);
+            ksort($sent['options']);
+            $this->assertSame($options, $sent['options'], 'Every text keeps its own key.');
+        }
+        $this->assertEqualsCanonicalizing([0, 1, 2, 3], array_values(array_unique($places)));
+
+        $session = $this->postJson("/api/experiments/{$experiment->id}/start", ['presentation_mode' => 'standard'])->json('session.id');
+        $pick = fn (string $key) => $this->postJson("/api/sessions/{$session}/steps/{$step->id}/actions", ['action' => ['option' => $key]]);
+        $pick('c')->assertOk()->assertJsonPath('outcome', 'mistake');
+        $pick('a')->assertOk()->assertJsonPath('outcome', 'correct');
+    }
+
     public function test_a_game_step_cannot_be_skipped_through_the_old_endpoint(): void
     {
         $s = $this->start();

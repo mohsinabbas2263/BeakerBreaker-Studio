@@ -63,6 +63,14 @@ class ExperimentStep extends Model
             $public['display'] = $this->config['value'];
         }
 
+        // A new order each time, or the right answer stands first in most questions. Each
+        // text keeps its key, and the judge goes by the key, never by the place (FR-02.5).
+        if ($kind === 'observe') {
+            $keys = array_keys($public['options'] ?? []);
+            shuffle($keys);
+            $public['options'] = array_replace(array_flip($keys), $public['options'] ?? []);
+        }
+
         return $public;
     }
 

@@ -281,13 +281,13 @@ function Observe({ step, reveal, busy, onAct }: Props) {
   const options = step.config.options ?? {};
   return (
     <div className="grid sm:grid-cols-2 gap-2.5 w-full">
-      {Object.entries(options).map(([key, text]) => (
+      {Object.entries(options).map(([key, text], i) => (
         <button key={key} type="button" disabled={busy} onClick={() => onAct({ option: key })}
                 className={`text-left px-4 py-3 rounded-2xl border-2 font-nunito font-800 text-sm text-ink transition-transform
                             hover:scale-[1.02] disabled:opacity-60
                             ${reveal?.correct === key ? "border-green bg-mint bench-active" : "border-blue/20 bg-white"}`}
                 style={bounce}>
-          <span className="text-blue-d font-900 mr-1.5">{key.toUpperCase()}.</span>{text}
+          <span className="text-blue-d font-900 mr-1.5">{String.fromCharCode(65 + i)}.</span>{text}
         </button>
       ))}
     </div>

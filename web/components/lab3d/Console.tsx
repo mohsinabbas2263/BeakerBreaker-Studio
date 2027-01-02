@@ -286,10 +286,10 @@ function Answer({ step, reveal, busy, onSend }: { step: Step; reveal: unknown; b
 function Observe({ step, reveal, busy, play }: Props) {
   return (
     <div className="space-y-2">
-      {Object.entries(step.config.options ?? {}).map(([key, text]) => (
+      {Object.entries(step.config.options ?? {}).map(([key, text], i) => (
         <button key={key} type="button" disabled={busy} onClick={() => { sound().wake(); void play({ option: key }); }}
                 className={`${soft} !text-ink w-full text-left px-3.5 py-2.5 flex items-center gap-3 leading-snug ${reveal?.correct === key ? "!bg-mint ring-2 ring-green" : ""}`}>
-          <span className="text-[#0277bd]">{key.toUpperCase()}</span><span>{text}</span>
+          <span className="text-[#0277bd]">{String.fromCharCode(65 + i)}</span><span>{text}</span>
         </button>
       ))}
     </div>

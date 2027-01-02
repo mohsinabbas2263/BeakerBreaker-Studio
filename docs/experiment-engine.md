@@ -66,7 +66,7 @@ answers: the server keeps them and strips them from the public copy sent to the 
 | `add_until` | `unit`, `increments`, `end`, `visual.from`, `visual.to`, `visual.fade_from` | `tolerance` | `end` is public (see above). The client starts fading `visual.from` toward `visual.to` at `fade_from` |
 | `heat` | `levels` | `sequence`, `min_seconds` | `sequence: ['low']` is gentle heat only; `['low', 'high']` means warm gently first, then strongly. Starting on a higher level than `sequence[0]` is `too_hot_first` |
 | `read` | `unit`, `instrument` | `value`, `tolerance` | A fixed `value`, or `value_from: 'step:N'` to read back what the student did in step N (the burette in Appendix A). With `instrument` (`ruler`, `syringe`, `thermometer`) the public config also carries `display`, the reading to draw on the scale: reading the scale is the task. A read that is a calculation (the mean of concordant titres) has no instrument and its value stays private |
-| `observe` | `options` | `correct` | Options are keyed `a` to `d` |
+| `observe` | `options` | `correct` | Options are keyed `a` to `d`. The server sends them in a new order each time; clients letter them by place, and send the key |
 | `confirm` | none | none | Uses the step's `action_label` for the button |
 
 Units in the content: `cm³`, `M`, `mg/dm³`, `°C`, `cm`, `drops`, `granules`, `spatulas`, or
