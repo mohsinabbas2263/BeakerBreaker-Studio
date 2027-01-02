@@ -57,7 +57,7 @@ function towards(a: Drawn, b: Drawn, k: number) {
 }
 
 /** Seconds that a wrong move stays on the bench before the step starts again (Rabail, 2 Jan 2027). */
-const SHOWN = 3.5;
+const SHOWN = 2.5;
 
 export class LabWorld {
   readonly root = new THREE.Group();
@@ -143,12 +143,12 @@ export class LabWorld {
     else this.goal = this.stage!.end;
   }
 
-  /** The guide in 3D beside the bench. In the standard lab it is shy: it comes only to a mistake. */
+  /** The guide in 3D beside the bench. It stays in its place and reacts from there. */
   guide: LabGuide | null = null;
-  setGuide(avatar: string | null | undefined, on = true, shy = false) {
+  setGuide(avatar: string | null | undefined, on = true) {
     if (this.guide) { this.root.remove(this.guide.root); disposeTree(this.guide.root); this.guide = null; }
     if (!on) return;
-    this.guide = new LabGuide(avatar, shy);
+    this.guide = new LabGuide(avatar);
     if (this.set) this.guide.stand(this.set.width);
     this.root.add(this.guide.root);
   }
@@ -382,8 +382,8 @@ export class LabWorld {
 
   /** A wrong move, played out as it really goes; then a fresh glass for the next try. */
   private async goWrong(m: Mishap, stage: Stage, p: Held | null) {
-    const end = mergeLook(stage.start, m.look ?? {}), watch = m.watch ?? 2.2;
-    const shown: Stage = { ...stage, end, script: { ...stage.script, effect: undefined, watch } };
+    const end = mergeLook(stage.start, m.look ?? {});
+    const shown: Stage = { ...stage, end, script: { ...stage.script, effect: undefined, watch: 1.6 } };
     if (p) { this.take(p); await this.use(p, shown, m); this.hand.release(p.prop.group); }
     this.guide?.again();
     this.finish(shown);

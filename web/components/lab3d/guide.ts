@@ -47,8 +47,6 @@ export class LabGuide {
   private head = new THREE.Group();
   private arms: Record<"L" | "R", THREE.Group>;
   private fingers: THREE.Object3D[] = [];
-  /** 0 to 1: how far a shy guide has stepped in. One who is not shy is always here. */
-  here = 1;
   private eyes: THREE.Mesh[] = [];
   private brows: THREE.Mesh[] = [];
   private mouth: THREE.Mesh;
@@ -62,8 +60,7 @@ export class LabGuide {
   private home = V(0, 0, 0);
   private calm = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(key?: string | null, private shy = false) {
-    if (shy) this.here = 0;
+  constructor(key?: string | null) {
     this.key = key && LOOKS[key] ? key : "avatar-girl1";
     const o = LOOKS[this.key];
     const skin = plain(o.skin, 0.62), coat = plain(0xf7fafc, 0.78), hair = plain(o.hairColor, 0.7), dark = plain(0x2b2320, 0.35);
@@ -189,7 +186,7 @@ export class LabGuide {
 
   tick(dt: number, t: number, camera: THREE.Camera) {
     this.since += dt; this.talkFor = Math.max(0, this.talkFor - dt);
-    const wrong = this.mood === "oops" || this.mood === "worried", goes = wrong ? (this.shy ? 6.5 : 5) : 3.4;
+    const wrong = this.mood === "oops" || this.mood === "worried", goes = wrong ? 5 : 3.4;
     // Excited and worried moods pass; pointing and thinking last until the next line.
     if (this.since > goes && (this.mood === "happy" || this.mood === "party" || this.mood === "oops" || this.mood === "worried")) this.mood = "idle";
     const goal = POSES[this.mood === "point" && this.since > 6 ? "idle" : this.mood], p = this.now, k = 1 - Math.exp(-dt * 8);
@@ -197,11 +194,6 @@ export class LabGuide {
     for (const a of ["armL", "armR"] as const) for (const i of [0, 1] as const) p[a][i] = damp(p[a][i], goal[a][i], k);
 
     const still = this.calm ? 0 : 1, cheer = (this.mood === "happy" || this.mood === "party") ? Math.max(0, 1 - this.since / 3) * still : 0;
-    if (this.shy) {
-      this.here = damp(this.here, wrong && this.since < goes ? 1 : 0, 1 - Math.exp(-dt * 7));
-      this.root.visible = this.here > 0.02;
-      this.root.scale.setScalar(Math.max(0.01, this.here) * GUIDE_HEIGHT / 0.225);
-    }
     // The finger says no: side to side, slowing down.
     const wag = wrong ? Math.sin(this.since * 10) * 0.34 * Math.max(0, 1 - this.since / 4.2) * still : 0;
     this.fingers[1].visible = wrong; this.fingers[0].visible = this.mood === "worried";

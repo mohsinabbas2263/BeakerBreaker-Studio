@@ -30,8 +30,6 @@ export interface Mishap {
   touch?: boolean;
   /** Heating: colour of the drops or grains that fly out of the glass. */
   spit?: string;
-  /** Seconds the change itself takes. How long it stays on the bench is set in world.ts. */
-  watch?: number;
 }
 
 const CLEAR = "#eef6fa", WHITE = "#f7f8f7", SAND = "#b99a61", GREEN = "#6d9f78", DARK_GREEN = "#5b8c64", ACID_RED = "#e2431e", ALKALI_YELLOW = "#f3c83a", PINK = "#ea3a90";
@@ -39,12 +37,12 @@ const CLEAR = "#eef6fa", WHITE = "#f7f8f7", SAND = "#b99a61", GREEN = "#6d9f78",
 const solid = (solidColor: string, seen: string, n = 0.4, solidKind: Look["solidKind"] = "powder"): Mishap => ({ seen, look: { solid: n, solidKind, solidColor } });
 /** Poured in, and nothing to see but a little more liquid. */
 const nothing = (seen: string, level = 0.5): Mishap => ({ seen, look: { level } });
-const dissolves = (seen: string, level?: number): Mishap => ({ seen, look: { solid: 0.12, solidKind: "powder", solidColor: WHITE, level }, then: { solid: 0 }, watch: 3.2 });
+const dissolves = (seen: string, level?: number): Mishap => ({ seen, look: { solid: 0.12, solidKind: "powder", solidColor: WHITE, level }, then: { solid: 0 } });
 const both = (look: Look): Look => ({ tubes: [look, look] });
 
 const METHYL_IN_ALKALI: Mishap = { seen: "The liquid turns yellow, not pink.", look: { color: ALKALI_YELLOW } };
 const WATER_ONLY: Mishap = { seen: "The liquid stays colourless." };
-const IRON_II_HYDROXIDE: Mishap = { seen: "A muddy green solid forms at once: iron(II) hydroxide.", look: { level: 0.6, cloud: 0.85, color: GREEN, solid: 0.28, solidKind: "powder", solidColor: DARK_GREEN }, watch: 3 };
+const IRON_II_HYDROXIDE: Mishap = { seen: "A muddy green solid forms at once: iron(II) hydroxide.", look: { level: 0.6, cloud: 0.85, color: GREEN, solid: 0.28, solidKind: "powder", solidColor: DARK_GREEN } };
 const SPLINT_QUIET = "The splint does not relight, and there is no pop.";
 
 /** Wrong items, by experiment, step number and item. */
@@ -90,12 +88,12 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
     4: { phenolphthalein: { seen: "The colour does not change: phenolphthalein is colourless in acid.", look: { level: 0.66 } } },
     6: { water: nothing("The liquid stays colourless. No iodine forms.", 0.55) },
   },
-  "f10-acetic-acid-reactions": { 5: { sodium_chloride: { seen: "The salt just dissolves. There is not one bubble.", look: { level: 0.25, color: "#f4efda", solid: 0.1, solidKind: "powder", solidColor: WHITE }, then: { solid: 0 }, watch: 3.2 } } },
+  "f10-acetic-acid-reactions": { 5: { sodium_chloride: { seen: "The salt just dissolves. There is not one bubble.", look: { level: 0.25, color: "#f4efda", solid: 0.1, solidKind: "powder", solidColor: WHITE }, then: { solid: 0 } } } },
   "f9-water-melting-point": { 2: {
     sugar: solid(WHITE, "Dry sugar lies in the beaker. There is no ice to melt at 0 °C.", 0.35),
     sand: solid(SAND, "Dry sand lies in the beaker. There is no ice to melt at 0 °C.", 0.35),
   } },
-  "f10-dilute-hcl": { 3: { conc_hcl: { seen: "White fumes rise. Water added to this acid now would heat it, and it could spit.", look: { level: 0.2, color: "#f5f4e2", steam: 0.7 }, watch: 3 } } },
+  "f10-dilute-hcl": { 3: { conc_hcl: { seen: "White fumes rise. Water added to this acid now would heat it, and it could spit.", look: { level: 0.2, color: "#f5f4e2", steam: 0.7 } } } },
   "f10-standardise-hcl": { 4: { methyl_orange: METHYL_IN_ALKALI, water: WATER_ONLY } },
   "f10-sodium-chloride-titration": { 3: { methyl_orange: { seen: "The acid turns red. It would end yellow, never the pale pink we wait for.", look: { color: ACID_RED } } } },
   "n9-naphthalene-melting-point": { 2: { sodium_chloride: { seen: "White grains fill the tube. At 80 °C they would still be solid.", look: { x: { fill: 1 } } } } },
@@ -105,8 +103,8 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
   } },
   "n9-alcohol-water-distillation": { 4: { sugar: dissolves("The sugar dissolves, and no rough solid is left to help the boiling."), sodium_chloride: dissolves("The salt dissolves, and no rough solid is left to help the boiling.") } },
   "n9-sodium-carbonate-solution": { 4: {
-    dilute_hcl: { seen: "It fizzes hard. The sodium carbonate is being used up, and carbon dioxide escapes.", look: { level: 0.28, color: CLEAR, bubbles: 1, solid: 0 }, watch: 3.4 },
-    sea_water: { seen: "The solution turns slightly cloudy: salts in sea water react with the carbonate.", look: { level: 0.28, color: "#f1f4f3", cloud: 0.35, solid: 0.02 }, watch: 3 },
+    dilute_hcl: { seen: "It fizzes hard. The sodium carbonate is being used up, and carbon dioxide escapes.", look: { level: 0.28, color: CLEAR, bubbles: 1, solid: 0 } },
+    sea_water: { seen: "The solution turns slightly cloudy: salts in sea water react with the carbonate.", look: { level: 0.28, color: "#f1f4f3", cloud: 0.35, solid: 0.02 } },
   } },
   "n10-flame-test": {
     2: {
@@ -119,7 +117,7 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
     phenolphthalein: { seen: "The solution turns pink. That pink is gone halfway through the reaction.", look: { color: PINK } },
     starch: { seen: "The liquid stays colourless. Starch does not react to acids or alkalis." },
   } },
-  "p11-separate-salt-sand": { 2: { ethanol_water: { seen: "Only some of the salt dissolves. The rest stays with the sand.", look: { level: 0.55, color: "#eef2ef", solid: 0.36 }, watch: 3 } } },
+  "p11-separate-salt-sand": { 2: { ethanol_water: { seen: "Only some of the salt dissolves. The rest stays with the sand.", look: { level: 0.55, color: "#eef2ef", solid: 0.36 } } } },
   "p11-simple-distillation": { 3: {
     sand: solid(SAND, "The sand sinks and makes the flask dirty.", 0.1),
     sodium_chloride: dissolves("The salt dissolves, and there is more salt to remove than before."),
@@ -129,7 +127,7 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
   // The sample solutions of the next two are taken as sodium salts and as nitrates, so the
   // ion that is asked for is the only one that reacts.
   "p11-acid-radicals": {
-    2: { silver_nitrate: { seen: "A pale yellow solid forms: silver carbonate. There is no fizz.", look: { level: 0.52, cloud: 0.85, color: "#f2ecd0", solid: 0.25, solidKind: "powder", solidColor: "#eee5bd" }, watch: 3 } },
+    2: { silver_nitrate: { seen: "A pale yellow solid forms: silver carbonate. There is no fizz.", look: { level: 0.52, cloud: 0.85, color: "#f2ecd0", solid: 0.25, solidKind: "powder", solidColor: "#eee5bd" } } },
     4: { barium_nitrate: nothing("The solution stays clear. Barium chloride dissolves in water.") },
     6: { silver_nitrate: { seen: "It turns slightly cloudy at most, so the test proves nothing.", look: { level: 0.52, cloud: 0.15 } } },
     8: { silver_nitrate: nothing("The solution stays clear. All nitrates dissolve in water.") },
@@ -138,13 +136,13 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
     2: { silver_nitrate: nothing("The yellow-brown colour stays. No solid forms, so the metal is still unknown.") },
     4: { barium_nitrate: nothing("The blue colour stays. No solid forms, so the metal is still unknown.") },
     6: { dilute_hcl: nothing("The green colour stays. No solid forms, so the metal is still unknown.") },
-    8: { naoh: { seen: "A white solid forms, then dissolves in more NaOH. Zinc would do exactly the same.", look: { level: 0.48, cloud: 0.8, color: "#f3f5f5", solid: 0.2, solidKind: "powder", solidColor: "#f1f3f3" }, then: { level: 0.56, cloud: 0, color: CLEAR, solid: 0 }, watch: 4.4 } },
+    8: { naoh: { seen: "A white solid forms, then dissolves in more NaOH. Zinc would do exactly the same.", look: { level: 0.48, cloud: 0.8, color: "#f3f5f5", solid: 0.2, solidKind: "powder", solidColor: "#f1f3f3" }, then: { level: 0.56, cloud: 0, color: CLEAR, solid: 0 } } },
     10: { silver_nitrate: nothing("The solution stays clear, and there is no smell of ammonia.") },
     12: { naoh: { seen: "A white solid forms and stays, as before. Nothing new is learnt.", look: { level: 0.52, cloud: 0.8, color: "#f3f5f5", solid: 0.25, solidKind: "powder", solidColor: "#f1f3f3" } } },
   },
   "f11-aspirin-synthesis": { 3: {
     ethanol_water: { seen: "Some of the powder dissolves, but no aspirin can form.", look: { level: 0.25, color: CLEAR, solid: 0.1 } },
-    naoh: { seen: "The powder reacts with the alkali and dissolves as a salt. It cannot become aspirin now.", look: { level: 0.25, color: CLEAR, solid: 0 }, watch: 3 },
+    naoh: { seen: "The powder reacts with the alkali and dissolves as a salt. It cannot become aspirin now.", look: { level: 0.25, color: CLEAR, solid: 0 } },
   } },
   "f12-oxidising-reducing-agents": { 3: { naoh: IRON_II_HYDROXIDE } },
   "p12-aldehyde-ketone-tests": {
@@ -153,7 +151,7 @@ const ITEMS: Record<string, Record<number, Record<string, Mishap>>> = {
       tollens_reagent: { seen: "Both tubes stay colourless. Cold, they look the same.", look: both({ level: 0.45 }) },
     },
     3: { dnph: { seen: "Both tubes turn orange again, so X and Y still look the same.", look: both({ level: 0.45, color: "#ee8a1a", cloud: 0.8 }) } },
-    6: { kmno4: { seen: "X loses the purple and turns brown. Y stays purple for now, but other substances would turn it brown too.", look: { tubes: [{ level: 0.45, color: "#7a4a22", cloud: 0.6 }, { level: 0.45, color: "#7b1fa2" }] }, watch: 3 } },
+    6: { kmno4: { seen: "X loses the purple and turns brown. Y stays purple for now, but other substances would turn it brown too.", look: { tubes: [{ level: 0.45, color: "#7a4a22", cloud: 0.6 }, { level: 0.45, color: "#7b1fa2" }] } } },
   },
 };
 
