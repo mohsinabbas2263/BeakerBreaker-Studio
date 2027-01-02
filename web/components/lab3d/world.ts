@@ -57,7 +57,7 @@ function towards(a: Drawn, b: Drawn, k: number) {
 }
 
 /** Seconds that a wrong move stays on the bench before the step starts again (Rabail, 2 Jan 2027). */
-const SHOWN = 2.5;
+const SHOWN = 3;
 
 export class LabWorld {
   readonly root = new THREE.Group();
