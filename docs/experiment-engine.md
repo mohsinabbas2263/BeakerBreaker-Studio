@@ -93,7 +93,7 @@ empty. The books use cm³, so new content should too; the appendix's `mL` is equ
 In the web lab and in AR mode a wrong move is played out on the bench before the next try
 (asked for by Rabail, 2 Jan 2027). `web/lib/mishaps.ts` holds one entry per wrong item and per
 "strong flame first": how the glass looks afterwards and one sentence on what can be seen. Then
-the guide says "no, no" and the stored line above explains why. It stays for 3.5 seconds, and the
+the guide says "no, no" and the stored line above explains why. The reaction stays for 2.5 seconds, and the
 same step starts again with a fresh glass. The server's verdict, the score
 and the record in `step_actions` do not change (`FR-02.5`), and nothing here needs the AI
 service (`NFR-06`); "Tell me more" asks it, and falls back to the stored notes.

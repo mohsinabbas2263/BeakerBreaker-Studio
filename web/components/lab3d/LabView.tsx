@@ -33,8 +33,8 @@ interface Props {
   /** Shows a still bench that turns slowly, for the AR menu. */
   showcase?: boolean;
   /** AR mode: the guide stands beside the bench in 3D and acts out the line in the panel. */
-  /** In the standard lab it is `shy`: it steps in at a mistake and leaves again. */
-  guide?: { avatar?: string | null; mood: Mood; line: string; key: string | number; shy?: boolean };
+  /** The guide in 3D. It keeps its place beside the bench for the whole experiment. */
+  guide?: { avatar?: string | null; mood: Mood; line: string; key: string | number };
   names?: boolean;
   /** Changes when the student asks for the bench in front of them again. */
   recentre?: number;
@@ -206,21 +206,19 @@ export default function LabView(p: Props) {
 
       const q = props.current, set = world.set, freeW = Math.max(120, w - q.inset.right), freeH = Math.max(120, h - q.inset.bottom - q.inset.top);
       const kind = q.steps[q.index]?.kind, tray = kind === "choose" || kind === "place";
-      const here = world.guide?.here ?? 0;
       // Empty places waiting for apparatus must be in the picture too, and so must the hand.
       const top = kind === "place" ? Math.max(0, ...(q.steps[q.index].config.zones ?? []).map(z => set.zones[z]?.y ?? 0)) + 0.05 : q.showcase ? 0 : world.reachY;
-      const needW = Math.max(set.width, tray ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 + 0.04 : 0, kind === "measure" ? 0.4 : 0), needH = Math.max(set.height, set.focus.y * 1.9, top * 1.06, q.guide && (q.showcase || q.guide.shy) ? GUIDE_HEIGHT * 1.24 * here : 0) + (tray ? 0.09 : 0);
+      const needW = Math.max(set.width, tray ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 + 0.04 : 0, kind === "measure" ? 0.4 : kind === "gear" && q.guide ? (q.steps[q.index].config.items?.length ?? 0) * 0.1 : 0), needH = Math.max(set.height, set.focus.y * 1.9, top * 1.06, q.guide && !hold ? GUIDE_HEIGHT * 1.24 : 0) + (tray ? 0.09 : 0);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const upright = h > w * 1.15;
       if (world.guide) world.guide.upright = upright;
-      const beside = !q.guide || (upright && hold) ? 0 : (upright ? (q.guide.shy ? 0.06 : 0.045) : 0.09) * here;   // room for the guide on the left
+      const beside = !q.guide || (upright && hold) ? 0 : upright ? (kind === "gear" ? 0.01 : 0.06) : 0.09;   // room for the guide on the left
       const byH = needH * 0.62 / tan * (h / freeH), byW = (needW + beside * 1.9) * 0.56 / (tan * (freeW / h));
       const near = kind === "observe" || kind === "read" ? 0.9 : 1;
       // Lean in to a liquid that fizzes or boils, unless the student still needs the whole bench.
       const free = world.playing || kind === "observe" || kind === "read" || kind === "confirm" ? 1 : kind === "heat" ? 0.45 : 0;
-      // After a wrong move the guide says "no" beside the bench, so both stay in the picture.
-      const scolds = q.guide?.mood === "oops" || q.guide?.mood === "worried";
-      const close = real || q.showcase ? 0 : free * world.fizz * (scolds ? 0 : q.guide?.shy ? 1 - here : 1) * (set.width > 0.42 || set.vessels.length > 2 ? 0.3 : 1);
+      // With a guide the camera stays back, or it would push the guide out of the picture.
+      const close = real || q.guide ? 0 : free * world.fizz * (set.width > 0.42 || set.vessels.length > 2 ? 0.3 : 1);
       const fits = Math.max(byH, byW, 0.42), dist = fits * view.zoom * near * (1 - close * 0.42) / (q.size ?? 1);
       const k = 1 - Math.exp(-dt * (calm ? 30 : 3.4));
       eye.dist += (dist - eye.dist) * k; eye.focus.lerp(aim.copy(set.focus).setY(Math.max(set.focus.y, top * 0.52, q.showcase && q.guide ? GUIDE_HEIGHT * 0.52 : 0)).add(shift.set(hold ? 0 : -beside * 0.8, tray ? -0.022 : 0, tray ? 0.045 : 0)).lerp(world.fizzAt, close * 0.8), k);
@@ -303,8 +301,8 @@ export default function LabView(p: Props) {
   }, [p.slug, step?.id, p.backdrop]);
 
   // The guide: a new figure when the avatar changes, a reaction for every new line.
-  const avatar = p.guide?.avatar, wanted = !!p.guide, shy = !!p.guide?.shy;
-  useEffect(() => { p.worldRef.current?.setGuide(avatar, wanted, shy); }, [avatar, wanted, shy, p.worldRef, p.backdrop]);
+  const avatar = p.guide?.avatar, wanted = !!p.guide;
+  useEffect(() => { p.worldRef.current?.setGuide(avatar, wanted); }, [avatar, wanted, p.worldRef, p.backdrop]);
   useEffect(() => {
     const g = props.current.guide;
     if (g) p.worldRef.current?.guide?.react(g.mood, g.line);

@@ -136,7 +136,7 @@ export default function ExperimentRunnerPage() {
         {!plain && (
           <LabView slug={exp.slug} steps={steps} index={Math.min(done, total - 1)} progress={progress} reveal={reveal} busy={bench.busy}
                    worldRef={bench.worldRef} onPick={bench.pick} inset={inset} onFail={fail}
-                   guide={{ avatar: user?.avatar_key, mood: runner.mood, line: runner.line ?? "", key: runner.moodKey, shy: true }} onReady={() => setReady(true)} />
+                   guide={{ avatar: user?.avatar_key, mood: runner.mood, line: runner.line ?? "", key: runner.moodKey }} onReady={() => setReady(true)} />
         )}
         {!plain && <div className={`transition-all duration-500 pointer-events-none ${ready ? "opacity-0 invisible" : "opacity-100"}`}><LabSkeleton panel={false} /></div>}
       </div>
