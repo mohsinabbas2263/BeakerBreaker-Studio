@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Step, StepActionResponse } from "@/lib/api";
 import { mergeLook, stageFor, toolFor, type Look, type Stage, type Tool } from "@/lib/labScripts";
 import { item, place } from "@/lib/labItems";
+import { mishapFor, type Mishap, type MishapEffect } from "@/lib/mishaps";
 import { cyl, disposeTree, tag, glassMaterial, GLASS_ORDER, mesh, plain, steel, canvasTexture, Vessel, graduations } from "./kit";
 import { Flame, Particles, Stream } from "./fx";
 import { makeProp, type Prop } from "./props";
@@ -61,6 +62,7 @@ export class LabWorld {
   live: Live = { amount: 0, flow: 0, level: null, seconds: 0, hold: 0 };
   /** True while something is moving that the student should watch. */
   playing = false;
+  private slug = "";
   private stage: Stage | null = null;
   private step: Step | null = null;
   private look = toDrawn({});
@@ -138,12 +140,12 @@ export class LabWorld {
     else this.goal = this.stage!.end;
   }
 
-  /** The guide in 3D beside the bench. AR mode asks for it; the standard runner does not. */
+  /** The guide in 3D beside the bench. In the standard lab it is shy: it comes only to a mistake. */
   guide: LabGuide | null = null;
-  setGuide(avatar: string | null | undefined, on = true) {
+  setGuide(avatar: string | null | undefined, on = true, shy = false) {
     if (this.guide) { this.root.remove(this.guide.root); disposeTree(this.guide.root); this.guide = null; }
     if (!on) return;
-    this.guide = new LabGuide(avatar);
+    this.guide = new LabGuide(avatar, shy);
     if (this.set) this.guide.stand(this.set.width);
     this.root.add(this.guide.root);
   }
@@ -174,6 +176,7 @@ export class LabWorld {
       stage.end = mergeLook(stage.end, { x: { aside: 1 } });
     }
     const first = !this.stage;
+    this.slug = slug;
     this.step = step;
     this.stage = stage;
     this.shownAt = this.time;
@@ -340,7 +343,14 @@ export class LabWorld {
     try {
       if (!right) {
         sound().wrong();
-        if (step.kind === "add_until") { this.live.amount = 0; this.drops = 0; }
+        if (step.kind === "add_until") {
+          // Leave the spoiled glass to be seen before a fresh one takes its place.
+          this.set.tap?.(0);
+          if (res.mistake_code === "overshoot") await this.wait(1.8);
+          this.live.amount = 0; this.drops = 0;
+        }
+        const mishap = mishapFor(this.slug, step, action, res.mistake_code);
+        if (mishap) { await this.goWrong(mishap, stage, typeof action.item === "string" ? this.held(action.item) : null); return; }
         const p = typeof action.item === "string" ? this.held(action.item) : null;
         if (p) { this.take(p); await this.refuse(p, step.kind === "gear" ? null : this.zonePos(String(action.zone ?? this.zoneIds()[0]))); this.hand.release(p.prop.group); }
         return;
@@ -365,6 +375,39 @@ export class LabWorld {
     } finally {
       this.playing = false;
     }
+  }
+
+  /** A wrong move, played out as it really goes; then a fresh glass for the next try. */
+  private async goWrong(m: Mishap, stage: Stage, p: Held | null) {
+    const end = mergeLook(stage.start, m.look ?? {}), watch = m.watch ?? 2.2;
+    const shown: Stage = { ...stage, end, script: { ...stage.script, effect: undefined, watch } };
+    if (p) { this.take(p); await this.use(p, shown, m); this.hand.release(p.prop.group); }
+    this.guide?.again();
+    this.finish(shown);
+    if (this.step?.kind === "heat") {
+      this.pace = 3;
+      let debt = 0, was = 0;
+      await this.tween(3, k => {
+        debt += (k - was) * 3 * (m.spit ? 16 : 0); was = k;
+        while (debt > 1 && k > 0.2) { debt -= 1; this.jump(m.spit!); }
+      });
+      this.live.level = null;
+    }
+    if (m.then) { await this.wait(watch * 0.45); this.goal = mergeLook(end, m.then); }
+    await this.wait(m.then ? watch * 0.55 : watch);
+    if (p) {
+      p.gone = false; p.node.visible = true;
+      const lit = p.node.userData.lit as Flame | undefined; if (lit) lit.power = 0.5;   // a fresh splint
+    }
+    this.marks.forEach(q => (q.visible = true));
+    this.goal = stage.start; this.look = toDrawn(stage.start);
+    this.fx.clear();
+    this.arrive(this.bench);
+  }
+  /** A hot drop or a grain thrown out of the glass. */
+  private jump(color: string) {
+    const d = this.set.drop, a = Math.random() * 7, v = 0.08 + Math.random() * 0.14;
+    this.fx.emit({ pos: B.set(d.x + Math.cos(a) * 0.008, d.y - 0.02, d.z + Math.sin(a) * 0.008), vel: new THREE.Vector3(Math.cos(a) * v, 0.45 + Math.random() * 0.4, Math.sin(a) * v), gravity: -2.6, life: 1.1, size: 0.0052, alpha: 0.95, color, kind: "drop", limitY: 0.002 });
   }
 
   private finish(stage: Stage) { this.goal = stage.end; this.pace = 3.2 / Math.max(0.9, (stage.script.watch ?? 1.6) * 0.62); }
@@ -405,11 +448,11 @@ export class LabWorld {
   }
 
   /** The hand movement for a reagent, a solid, a splint or a tool. */
-  private async use(p: Held, stage: Stage) {
-    const at = (this.zonePos(String(this.step!.config.target ?? ""))).clone(), s = p.node.scale.x, fx = stage.script.effect;
+  private async use(p: Held, stage: Stage, m?: Mishap) {
+    const at = (this.zonePos(String(this.step!.config.target ?? ""))).clone(), s = p.node.scale.x, fx = stage.script.effect ?? m?.effect, how = m?.touch ? "touch" : p.prop.use;
     p.gone = true;
     this.marks.forEach(m => (m.visible = false));
-    if (p.prop.use === "pour") {
+    if (how === "pour") {
       const targets = stage.set === "rack" ? this.set.vessels.map(v => v.group.position.clone().setY(at.y - 0.012)) : [at];
       const stop = p.prop.group.getObjectByName("stopper"); if (stop) stop.visible = false;
       const tilt = 1.92, lip = new THREE.Vector3(-p.prop.spout * s, 0.1 * s, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), tilt);
@@ -426,7 +469,7 @@ export class LabWorld {
       if (fx === "blue") await this.testPaper(0xd9556a, 0x4a63c0);
       return;
     }
-    if (p.prop.use === "tip") {
+    if (how === "tip") {
       const to = at.clone().add(A.set(0.02, 0.02, 0));
       await this.fly(p, to, 0.6, 0.1);
       this.finish(stage);
@@ -457,6 +500,8 @@ export class LabWorld {
       this.lightSplint(p);
       for (let i = 0; i < 20; i++) this.fx.emit({ pos: at, vel: new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.12 + Math.random() * 0.2, (Math.random() - 0.5) * 0.2), life: 0.6, size: 0.007, alpha: 1, color: "#ffc46b", kind: "spark" });
       await this.wait(1.2);
+    } else if (fx === "putout" || fx === "flare" || fx === "burn") {
+      await this.fire(p, fx, at);
     } else if (fx === "bleach" || fx === "blue") {
       const strips = p.prop.group.children.filter(o => o.name === "strip") as THREE.Mesh[];
       const to = fx === "blue" ? [0x4a63c0] : [0xc05a78, 0xf3f1f0];
@@ -470,6 +515,27 @@ export class LabWorld {
     this.match?.flame.mesh.removeFromParent(); this.match = null;
     if (p.id === "cotton_plug") { p.node.visible = false; return; }   // it stays in the tube
     await this.fly(p, p.home, 0.5);
+  }
+  /** A flame meets a gas that puts it out or feeds it, or wood meets a flame. */
+  private async fire(p: Held, fx: MishapEffect, at: THREE.Vector3) {
+    await this.wait(0.45);
+    const lit = [this.match?.flame, p.node.userData.lit as Flame | undefined].filter((f): f is Flame => !!f);
+    const tip = (p.prop.tip ? this.local(p.prop.tip, new THREE.Vector3()) : at.clone());
+    let own: Flame | null = null;
+    if (fx === "burn") { own = new Flame(); own.power = 0.5; own.mesh.position.copy(at).add(B.set(0.004, 0.002, 0.012)); own.mesh.scale.setScalar(0.85); own.tint(new THREE.Color("#ffb347"), 0.92); this.root.add(own.mesh); }
+    const size = lit.map(f => f.mesh.scale.x);
+    for (const f of lit) {
+      f.power = fx === "putout" ? 0 : 0.5;
+      if (fx === "flare") { f.mesh.scale.multiplyScalar(1.7); f.tint(new THREE.Color("#fff0b0"), 0.95); }
+    }
+    let was = 0;
+    await this.tween(2, k => {
+      own?.tick((k - was) * 2, this.time); was = k;
+      // Wood smoke: from a splint that has just gone out, or from the burning pencil.
+      if (fx !== "flare" && Math.random() < 0.3) this.fx.emit({ pos: own ? at.clone().add(B.set(0, 0.06, 0)) : tip, vel: new THREE.Vector3((Math.random() - 0.5) * 0.012, 0.06 + Math.random() * 0.03, 0), sway: 0.02, life: 1.5, size: 0.009, grow: 2.6, alpha: 0.13, color: "#b4bbc0", kind: "soft" });
+    });
+    if (own) { own.mesh.removeFromParent(); disposeTree(own.mesh); }
+    lit.forEach((f, i) => { f.mesh.scale.setScalar(size[i]); f.tint(new THREE.Color(), 0); });
   }
   private lightSplint(p: Held) {
     const f = new Flame(); f.power = 0.5; f.mesh.scale.setScalar(0.5); (p.prop.tip?.parent ?? p.node).add(f.mesh);

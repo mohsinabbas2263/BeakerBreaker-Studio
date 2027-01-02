@@ -35,8 +35,9 @@ const POSES: Record<Mood | "idle", Pose> = {
   think:   { armL: [0.2, 0.7],   armR: [0.1, 2.3],   lean: 0,     tilt: 0.2,   brow: 0.4,   smile: 0.15 },
   happy:   { armL: [2.5, 0.1],   armR: [2.5, 0.1],   lean: -0.03, tilt: 0,     brow: 0.6,   smile: 1 },
   party:   { armL: [2.8, 0.1],   armR: [2.8, 0.1],   lean: -0.04, tilt: 0,     brow: 0.7,   smile: 1 },
-  oops:    { armL: [0.55, 0.9],  armR: [0.55, 0.9],  lean: 0.05,  tilt: -0.14, brow: -0.2,  smile: -0.2 },
-  worried: { armL: [0.35, 2.2],  armR: [0.35, 2.2],  lean: 0.1,   tilt: 0,     brow: -0.6,  smile: -0.8 },
+  // "No, no!": a raised finger that wags; both hands up when it would be dangerous.
+  oops:    { armL: [0.5, 0.1],   armR: [2.45, 0.35],  lean: 0.05,  tilt: -0.08, brow: -0.45, smile: -0.5 },
+  worried: { armL: [2.35, 0.4],  armR: [2.35, 0.4],  lean: 0.08,  tilt: 0,     brow: -0.7,  smile: -0.9 },
 };
 
 export class LabGuide {
@@ -45,6 +46,9 @@ export class LabGuide {
   private body = new THREE.Group();
   private head = new THREE.Group();
   private arms: Record<"L" | "R", THREE.Group>;
+  private fingers: THREE.Object3D[] = [];
+  /** 0 to 1: how far a shy guide has stepped in. One who is not shy is always here. */
+  here = 1;
   private eyes: THREE.Mesh[] = [];
   private brows: THREE.Mesh[] = [];
   private mouth: THREE.Mesh;
@@ -58,7 +62,8 @@ export class LabGuide {
   private home = V(0, 0, 0);
   private calm = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(key?: string | null) {
+  constructor(key?: string | null, private shy = false) {
+    if (shy) this.here = 0;
     this.key = key && LOOKS[key] ? key : "avatar-girl1";
     const o = LOOKS[this.key];
     const skin = plain(o.skin, 0.62), coat = plain(0xf7fafc, 0.78), hair = plain(o.hairColor, 0.7), dark = plain(0x2b2320, 0.35);
@@ -85,6 +90,8 @@ export class LabGuide {
     const arm = (side: 1 | -1) => {
       const g = new THREE.Group(); g.position.set(side * 0.0285, 0.1165, 0); g.rotation.order = "XZY";
       g.add(mesh(new THREE.CapsuleGeometry(0.0088, 0.034, 6, 16), coat, 0, -0.022, 0), ball(0.0088, skin, V(0, -0.05, 0)));
+      const finger = mesh(new THREE.CapsuleGeometry(0.0034, 0.017, 4, 12), skin, 0, -0.065, 0); finger.visible = false;
+      g.add(finger); this.fingers.push(finger);
       this.body.add(g);
       return g;
     };
@@ -177,18 +184,30 @@ export class LabGuide {
     this.talkFor = Math.min(5, 0.8 + line.length * 0.045);
   }
 
+  /** The result of the wrong move shows now: say no once more. */
+  again() { if (this.mood === "oops" || this.mood === "worried") this.since = 0; }
+
   tick(dt: number, t: number, camera: THREE.Camera) {
     this.since += dt; this.talkFor = Math.max(0, this.talkFor - dt);
+    const wrong = this.mood === "oops" || this.mood === "worried", goes = wrong ? (this.shy ? 6.5 : 5) : 3.4;
     // Excited and worried moods pass; pointing and thinking last until the next line.
-    if (this.since > 3.4 && (this.mood === "happy" || this.mood === "party" || this.mood === "oops" || this.mood === "worried")) this.mood = "idle";
+    if (this.since > goes && (this.mood === "happy" || this.mood === "party" || this.mood === "oops" || this.mood === "worried")) this.mood = "idle";
     const goal = POSES[this.mood === "point" && this.since > 6 ? "idle" : this.mood], p = this.now, k = 1 - Math.exp(-dt * 8);
     for (const f of ["lean", "tilt", "brow", "smile"] as const) p[f] = damp(p[f], goal[f], k);
     for (const a of ["armL", "armR"] as const) for (const i of [0, 1] as const) p[a][i] = damp(p[a][i], goal[a][i], k);
 
     const still = this.calm ? 0 : 1, cheer = (this.mood === "happy" || this.mood === "party") ? Math.max(0, 1 - this.since / 3) * still : 0;
+    if (this.shy) {
+      this.here = damp(this.here, wrong && this.since < goes ? 1 : 0, 1 - Math.exp(-dt * 7));
+      this.root.visible = this.here > 0.02;
+      this.root.scale.setScalar(Math.max(0.01, this.here) * GUIDE_HEIGHT / 0.225);
+    }
+    // The finger says no: side to side, slowing down.
+    const wag = wrong ? Math.sin(this.since * 10) * 0.34 * Math.max(0, 1 - this.since / 4.2) * still : 0;
+    this.fingers[1].visible = wrong; this.fingers[0].visible = this.mood === "worried";
     const wave = Math.sin(t * 13) * 0.22 * cheer, breathe = Math.sin(t * 1.9) * still;
-    this.arms.L.rotation.set(-p.armL[1], 0, p.armL[0] + wave + breathe * 0.02);
-    this.arms.R.rotation.set(-p.armR[1], 0, -p.armR[0] + wave - breathe * 0.02);
+    this.arms.L.rotation.set(-p.armL[1], 0, p.armL[0] + wave + (this.mood === "worried" ? wag : 0) + breathe * 0.02);
+    this.arms.R.rotation.set(-p.armR[1], 0, -p.armR[0] + wave + (this.mood === "worried" ? -wag : wag) - breathe * 0.02);
     this.body.position.y = Math.abs(Math.sin(this.since * 7.5)) * 0.02 * cheer;
     this.body.scale.set(1, 1 + breathe * 0.006, 1);
     this.body.rotation.set(p.lean, this.mood === "party" ? Math.min(1, this.since / 0.9) * Math.PI * 2 * still : 0, Math.sin(t * 0.9) * 0.012 * still);
@@ -204,7 +223,7 @@ export class LabGuide {
     this.root.rotation.y += turn * Math.min(1, dt * 4);
     const look = Math.atan2(Math.sin(to - this.root.rotation.y), Math.cos(to - this.root.rotation.y));
     const up = Math.atan2(eye.y - GUIDE_HEIGHT * 0.8, Math.hypot(eye.x - this.home.x, eye.z - this.home.z));
-    const no = (this.mood === "oops" || this.mood === "worried") && this.since < 1.3 ? Math.sin(this.since * 14) * 0.28 * still : 0;
+    const no = wrong ? Math.sin(this.since * 8) * 0.34 * Math.max(0, 1 - this.since / 3.4) * still : 0;
     this.head.rotation.set(-THREE.MathUtils.clamp(up, -0.3, 0.42) + (this.talkFor > 0 ? Math.sin(t * 6) * 0.03 * still : 0), THREE.MathUtils.clamp(look, -0.8, 0.8) + no, p.tilt);
 
     // Face.

@@ -121,7 +121,7 @@ export function StepPanel({ runner, layout, avatar, open, onOpen, example, panel
   open: boolean; onOpen: (open: boolean) => void; example: string;
   panelRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode;
 }) {
-  const { current, steps, done, total, pct, mood, moodKey, line } = runner;
+  const { current, steps, done, total, pct, mood, moodKey, line, seen } = runner;
   const [help, setHelp] = useState(false);
   useEffect(() => setHelp(false), [current?.id]);
   if (!current) return null;
@@ -131,7 +131,7 @@ export function StepPanel({ runner, layout, avatar, open, onOpen, example, panel
   const reacts = mood !== "point", intro = !reacts && !!line && line !== current.instruction_text;
   const page = layout === "page", says = reacts || ((layout === "float" || page) && intro);
   const tone = mood === "worried" ? "bg-coral" : mood === "oops" ? "bg-lemon" : mood === "happy" || mood === "party" ? "bg-mint" : "bg-sky";
-  const dock = layout === "dock";
+  const dock = layout === "dock", wrong = !!runner.lastMistake;
   const frame = {
     sheet: "inset-x-0 bottom-0 max-h-[48vh] rounded-t-[22px]",
     dock: "right-0 inset-y-0 pt-[52px] pr-[env(safe-area-inset-right)]",
@@ -168,11 +168,18 @@ export function StepPanel({ runner, layout, avatar, open, onOpen, example, panel
           <div aria-live="polite">
             {says && (
               <div className={`flex items-center gap-2 rounded-2xl px-2.5 py-2 transition-colors ${tone}`}>
-                <Image key={moodKey} src={avatarSrc(avatar)} alt="Your guide" width={26} height={26} className="rounded-full object-cover w-[26px] h-[26px] flex-shrink-0" />
-                <p className="flex-1 text-[13.5px] leading-snug font-700">{line}</p>
+                <Image key={moodKey} src={avatarSrc(avatar)} alt="Your guide" width={wrong ? 40 : 26} height={wrong ? 40 : 26} className={`rounded-full object-cover flex-shrink-0 ${wrong ? "w-10 h-10 mood-no" : "w-[26px] h-[26px]"}`} />
+                <div className="flex-1 text-[13.5px] leading-snug font-700">
+                  {/* On the bench the liquid has to reach the glass first; then the sentence says what it did. */}
+                  {seen && <p key={moodKey} className={`font-800 ${current.kind === "choose" && layout !== "page" ? "seen-late" : ""}`}>{seen}</p>}
+                  <p className={seen ? "mt-0.5" : ""}>{line}</p>
+                </div>
                 <Voice runner={runner} />
               </div>
             )}
+            {wrong && !runner.offline && !help && (runner.answer ? <div className="mt-2 rounded-2xl bg-sky p-2.5"><GuidanceAnswer answer={runner.answer} /></div>
+              : <button type="button" disabled={runner.asking} onClick={() => void runner.ask(undefined, `I made a mistake in this step. ${seen ?? ""} ${line ?? ""} Explain why, in simple words.`)}
+                        className={`mt-1.5 min-h-[44px] px-3 rounded-xl text-[13.5px] font-800 text-[#0b6aa3] hover:bg-sky disabled:opacity-50 ${ring}`}>{runner.asking ? "Asking…" : "Tell me more"}</button>)}
           </div>
           {help && <StepHelp runner={runner} intro={intro && !says ? line : null} example={example} />}
           <OfflineNote runner={runner} />
