@@ -56,6 +56,9 @@ function towards(a: Drawn, b: Drawn, k: number) {
   b.tubes.forEach((t, i) => (a.tubes[i] ? towards(a.tubes[i], t, k) : (a.tubes[i] = toDrawn({}))));
 }
 
+/** Seconds that a wrong move stays on the bench before the step starts again (Rabail, 2 Jan 2027). */
+const SHOWN = 3.5;
+
 export class LabWorld {
   readonly root = new THREE.Group();
   set!: BenchSet;
@@ -346,7 +349,7 @@ export class LabWorld {
         if (step.kind === "add_until") {
           // Leave the spoiled glass to be seen before a fresh one takes its place.
           this.set.tap?.(0);
-          if (res.mistake_code === "overshoot") await this.wait(1.8);
+          if (res.mistake_code === "overshoot") await this.wait(SHOWN);
           this.live.amount = 0; this.drops = 0;
         }
         const mishap = mishapFor(this.slug, step, action, res.mistake_code);
@@ -384,17 +387,20 @@ export class LabWorld {
     if (p) { this.take(p); await this.use(p, shown, m); this.hand.release(p.prop.group); }
     this.guide?.again();
     this.finish(shown);
+    const from = this.time;
     if (this.step?.kind === "heat") {
       this.pace = 3;
       let debt = 0, was = 0;
-      await this.tween(3, k => {
-        debt += (k - was) * 3 * (m.spit ? 16 : 0); was = k;
+      await this.tween(SHOWN, k => {
+        debt += (k - was) * SHOWN * (m.spit ? 16 : 0); was = k;
         while (debt > 1 && k > 0.2) { debt -= 1; this.jump(m.spit!); }
       });
       this.live.level = null;
     }
-    if (m.then) { await this.wait(watch * 0.45); this.goal = mergeLook(end, m.then); }
-    await this.wait(m.then ? watch * 0.55 : watch);
+    if (m.then) { await this.wait(SHOWN * 0.45); this.goal = mergeLook(end, m.then); }
+    // A flame that went out or flared has been seen for 2 seconds already.
+    const before = m.effect && m.effect !== "milky" && m.effect !== "bleach" ? 2 : 0;
+    await this.wait(Math.max(0, SHOWN - before - (this.time - from)));
     if (p) {
       p.gone = false; p.node.visible = true;
       const lit = p.node.userData.lit as Flame | undefined; if (lit) lit.power = 0.5;   // a fresh splint

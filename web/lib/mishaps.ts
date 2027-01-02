@@ -30,7 +30,7 @@ export interface Mishap {
   touch?: boolean;
   /** Heating: colour of the drops or grains that fly out of the glass. */
   spit?: string;
-  /** Seconds to watch it. */
+  /** Seconds the change itself takes. How long it stays on the bench is set in world.ts. */
   watch?: number;
 }
 
